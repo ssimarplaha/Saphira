@@ -1,0 +1,182 @@
+<mujoco model="Xerox">
+  <compiler angel="radian" meshdir="assets" autolimits="true"/>
+
+  <asset>
+    <material name="black" rgba="0.2 0.2 0.2 1" />
+
+    <mesh name ="Full" file="assets/Full.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="RightArm" file="assets/Right Arm v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="LeftArm" file="assets/Right Arm v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="base" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Base.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="LeftElbow" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Left Elbow.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="LeftLowerArm" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Left Lower Arm v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="LeftLowerHand" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Left Lower hand v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="LeftShoulder" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Left Shoulder v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="LeftUpperArm" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Left Upper Arm v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="LeftUpperHand" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Left Upper Hand v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="Elbow" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Right Elbow v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="RightLowerArm" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Right Lower Arm v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="RightLowerHand" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Right Lower Hand v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="RightShoulder" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Right Shoulder v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="RightUpperArm" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Right Upper Arm v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="RightUpperHand" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Right Upper Hand v1.stl" scale="0.001 0.001 0.001"/>
+  </asset>
+
+  <default>
+    <dafault class = "full">
+      <joint axis = "0 1 0" actuatorfrcrange = "-35 35"/>
+      <site group = "4"/>
+      <default class = "shoulder">
+        <joint range = "-2.09440 1.57080"  armature = "0.395" frictionloss = "2.0" dampign = "20.0" actuatorfrcrange = "-144 144"/>
+        <position ctrlrange = "-1.85005 1.25664" kp = "265"/>
+      </default>
+      <default class = "UpperArm">
+        <joint range = "-0.78540 3.14158"  armature = "0.395" frictionloss = "2.0" dampign = "20.0" actuatorfrcrange = "-144 144"/>
+        <position ctrlrange = "-1.85005 1.25664" kp = "265"/>
+      </default>
+      <default class = "Elbow">
+        <joint range = "-2.09440 0.78540" armature = "0.383" frictionloss = "1.15" damping = "18.49" actuatorfrcrange = "-59 59"/>
+        <position ctrlrange = "-1.76278 1.6057" kp = "227"/>
+      </default>
+      <default class = "LowerArm">
+        <joint range = "-0.78540 2.87979" armature = "0.395" frictionloss = "2.0" damping = "20.0" actuatorfrcrange = "-144 144"/>
+        <position ctrlrange = "-3.14158 3.14158" kp = "265"/>
+      </default>
+      <default class = "Wrist">
+        <joint range = "-2.09440 2.09440" armature = "0.395" frictionloss = "2.0" damping = "20.0" actuatorfrcrange = "-144 144"/>
+        <position ctrlrange = "-3.14158 3.14158" kp = "265"/>
+      </default>
+      <default class = "Hand">
+        <joint range = "-0.78540 2.87979" armature = "0.395" frictionloss = "2.0" damping = "20.0" actuatorfrcrange = "-144 144"/>
+        <position ctrlrange = "-3.14158 3.14158" kp = "265"/>
+      </default>
+      <default class="visual">
+        <geom type="mesh" mass="0" group="2" material="black" contype="0" conaffinity="0"/>
+      </default>
+      <default class="collision">
+        <geom group="3" type="mesh" condim="6" friction="1 5e-3 5e-4" solref=".01 1"/>
+        <default class="sphere_collision">
+          <geom type="sphere" size="0.0006" rgba="1 0 0 1"/>
+        </default>
+      </default>
+    </default>
+  </default>
+
+  <worldbody>
+    <light mode = "targetbodycom" target = "left/gripper_link" pos = "-.5 .7 2.5" cutoff = "55"/>
+    <light mode = "targetbodycom" target = "right/gripper_link" pos = ".5 .7 2.5" cutoff = "55"/>
+    <camera name = "teleoperator_pov" pos = "0 -1.354 0.685" xyaxes = "1 0 0 0 0.2 0.8"/>
+    <camera name = "collaborator_pov" pos = "0 1.5 0.8" xyaxes = "-1 0 0 0 -0.2 0.8"/>
+
+    <body name="left/base_link" childclass="full" pos="-0.469 -0.019 0.02">
+      <inertial pos="-0.0534774 -0.000562575 0.0205961" quat="-0.00292324 0.712517 0.00480387 0.701633" mass="0.969034"
+        diaginertia="0.0071633 0.00602451 0.00169819"/>
+      <geom quat="1 0 0 1" class="visual" mesh="base"/>
+      <geom quat="1 0 0 1" mesh="base" class="collision"/>
+      <body name="left/Shoulder_Link" pos="0 0 0.04805">
+        <inertial pos="0.0206949 4e-10 0.226459" quat="0 0.0728458 0 0.997343" mass="0.792592"
+          diaginertia="0.00911338 0.008925 0.000759317"/>
+        <joint name="left/shoulder" class="shoulder"/>
+        <geom quat="1 0 0 1" class="visual" mesh="LeftShoulder"/>
+        <geom quat="1 0 0 1" class="collision" mesh="LeftShoulder"/>
+        <body name="left/UpperArm_Link" pos="0.05955 0 0.3">
+          <inertial pos="0.105723 0 0" quat="-0.000621631 0.704724 0.0105292 0.709403" mass="0.322228"
+            diaginertia="0.00144107 0.00134228 0.000152047"/>
+          <joint name="left/UpperArm" class="UpperArm"/>
+          <geom class="visual" mesh="LeftUpperArm"/>
+          <geom class="collision" mesh="LeftUpperArm"/>
+          <body name="left/Elbow_Link" pos="0.2 0 0">
+            <inertial pos="0.0513477 0.00680462 0" quat="-0.702604 -0.0796724 -0.702604 0.0796724" mass="0.414823"
+              diaginertia="0.0005911 0.000546493 0.000155707"/>
+            <joint name="left/Elbow" class="Elbow"/>
+            <geom quat="0 1 0 0" class="visual" mesh="LeftElbow"/>
+            <geom quat="0 1 0 0" class="collision" mesh="LeftElbow"/>
+            <body name="left/LowerArm_Link" pos="0.1 0 0">
+              <inertial pos="0.046743 -7.6652e-06 0.010565" quat="-0.00100191 0.544586 0.0026583 0.8387"
+                mass="0.115395" diaginertia="5.45707e-05 4.63101e-05 4.32692e-05"/>
+              <joint name="left/LowerArm" class="LowerArm"/>
+              <geom quat="1 0 0 1" class="visual" mesh="LeftLowerArm"/>
+              <geom quat="1 0 0 1" class="collision" mesh="LeftLowerArm"/>
+              <body name="left/Hand_Link" pos="0.069744 0 0">
+                <inertial pos="0.0395662 -2.56311e-07 0.00400649" quat="0.62033 0.619916 -0.339682 0.339869"
+                  mass="0.251652" diaginertia="0.000689546 0.000650316 0.000468142"/>
+                <joint name="left/Wrist" class="Wrist"/>
+                  <geom quat="1 0 0 1" class="visual" mesh="LeftUpperHand"/>
+                  <geom quat="1 0 0 1" class="collision" mesh="LeftUpperHand"/>
+                <body name="left/gripper_base" euler="0 1.57 -1.57" pos="0.035 0 0">
+                  <inertial pos="0.0395662 -2.56311e-07 0.00400649" quat="0.62033 0.619916 -0.339682 0.339869"
+                  mass="0.251652" diaginertia="0.000689546 0.000650316 0.000468142"/>
+                  <joint name="left/Hand" class="Hand"/>
+                    <geom quat="1 0 0 1" class="visual" mesh="LeftLowerHand"/>
+                    <geom quat="1 0 0 1" class="collision" mesh="LeftLowerHand"/>
+                    <camera name="wrist_cam_left" pos="0 -0.0824748 -0.0095955" mode="fixed" euler="2.70525955359 0 0"
+                            focal="1.93e-3 1.93e-3" resolution="1280 720" sensorsize="3896e-6 2140e-6"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+
+    <body name="right/base_link" childclass="full" pos="-0.469 -0.019 0.02">
+      <inertial pos="-0.0534774 -0.000562575 0.0205961" quat="-0.00292324 0.712517 0.00480387 0.701633" mass="0.969034"
+        diaginertia="0.0071633 0.00602451 0.00169819"/>
+      <geom quat="1 0 0 1" class="visual" mesh="base"/>
+      <geom quat="1 0 0 1" mesh="base" class="collision"/>
+      <body name="right/Shoulder_Link" pos="0 0 0.04805">
+        <inertial pos="0.0206949 4e-10 0.226459" quat="0 0.0728458 0 0.997343" mass="0.792592"
+          diaginertia="0.00911338 0.008925 0.000759317"/>
+        <joint name="right/shoulder" class="shoulder"/>
+        <geom quat="1 0 0 1" class="visual" mesh="RightShoulder"/>
+        <geom quat="1 0 0 1" class="collision" mesh="RightShoulder"/>
+        <body name="right/UpperArm_Link" pos="0.05955 0 0.3">
+          <inertial pos="0.105723 0 0" quat="-0.000621631 0.704724 0.0105292 0.709403" mass="0.322228"
+            diaginertia="0.00144107 0.00134228 0.000152047"/>
+          <joint name="right/UpperArm" class="UpperArm"/>
+          <geom class="visual" mesh="RightUpperArm"/>
+          <geom class="collision" mesh="RightUpperArm"/>
+          <body name="right/Elbow_Link" pos="0.2 0 0">
+            <inertial pos="0.0513477 0.00680462 0" quat="-0.702604 -0.0796724 -0.702604 0.0796724" mass="0.414823"
+              diaginertia="0.0005911 0.000546493 0.000155707"/>
+            <joint name="right/Elbow" class="Elbow"/>
+            <geom quat="0 1 0 0" class="visual" mesh="RightElbow"/>
+            <geom quat="0 1 0 0" class="collision" mesh="RightElbow"/>
+            <body name="right/LowerArm_Link" pos="0.1 0 0">
+              <inertial pos="0.046743 -7.6652e-06 0.010565" quat="-0.00100191 0.544586 0.0026583 0.8387"
+                mass="0.115395" diaginertia="5.45707e-05 4.63101e-05 4.32692e-05"/>
+              <joint name="right/LowerArm" class="LowerArm"/>
+              <geom quat="1 0 0 1" class="visual" mesh="RightLowerArm"/>
+              <geom quat="1 0 0 1" class="collision" mesh="RightLowerArm"/>
+              <body name="right/Hand_Link" pos="0.069744 0 0">
+                <inertial pos="0.0395662 -2.56311e-07 0.00400649" quat="0.62033 0.619916 -0.339682 0.339869"
+                  mass="0.251652" diaginertia="0.000689546 0.000650316 0.000468142"/>
+                <joint name="right/Wrist" class="Wrist"/>
+                  <geom quat="1 0 0 1" class="visual" mesh="RightUpperHand"/>
+                  <geom quat="1 0 0 1" class="collision" mesh="RightUpperHand"/>
+                <body name="right/gripper_base" euler="0 1.57 -1.57" pos="0.035 0 0">
+                  <inertial pos="0.0395662 -2.56311e-07 0.00400649" quat="0.62033 0.619916 -0.339682 0.339869"
+                  mass="0.251652" diaginertia="0.000689546 0.000650316 0.000468142"/>
+                  <joint name="right/Hand" class="Hand"/>
+                    <geom quat="1 0 0 1" class="visual" mesh="RightLowerHand"/>
+                    <geom quat="1 0 0 1" class="collision" mesh="RightLowerHand"/>
+                    <camera name="wrist_cam_right" pos="0 -0.0824748 -0.0095955" mode="fixed" euler="2.70525955359 0 0"
+                            focal="1.93e-3 1.93e-3" resolution="1280 720" sensorsize="3896e-6 2140e-6"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <contact>
+    <exclude body1="left/base_link" body2="left/Shoulder_Link"/>
+    <exclude body1="right/base_link" body2="right/Shoulder_Link"/>
+  </contact>
+
+
+  <include file="joint_position_actuators.xml"/>
+  <include file="keyframe_ctrl.xml"/>
+</mujoco>
