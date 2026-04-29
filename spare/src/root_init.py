@@ -1,1 +1,0 @@
-"""Athena robotics application package."""
