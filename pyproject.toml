@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "athena-robotics"
 version = "0.1.0"
-description = "Robotics pendant and MuJoCo simulation code for Athena."
+description = "Robot dashboard and MuJoCo joint teleop code for Athena."
 readme = "README.md"
 requires-python = ">=3.11"
 

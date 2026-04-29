@@ -1,17 +1,19 @@
 # Athena
 
-Robotics control and MuJoCo simulation workspace.
+Robot dashboard and MuJoCo joint teleop workspace.
 
 ## Repository Layout
 
 ```text
 .
-├── src/                   # Python application, simulation, and utility code
-├── model/                 # Active MuJoCo scene, robot XML, and STL assets
-├── model/legacy/          # Older XML model variants kept for reference
-├── firmware/arduino/      # Arduino sketches, one sketch per Arduino folder
-├── data/                  # Runtime controller data such as Xerox_Data.json
-└── requirements.txt       # Python runtime dependencies
+├── dashboard/             # Local browser dashboard
+├── src/dashboard_server.py # HTTP server for dashboard files and commands
+├── src/mujoco/            # Active MuJoCo robot teleop entry point
+├── src/kinematics/        # TCP forward/inverse kinematics helpers
+├── model/                 # Active MuJoCo scene, robot XML, and referenced STL assets
+├── data/                  # Dashboard logo and runtime JSON telemetry/commands
+├── spare/                 # Older or unused files moved out for review
+└── requirements.txt       # Python runtime dependencies for the active dashboard flow
 ```
 
 ## Running Python Modules
@@ -59,6 +61,13 @@ In Co-Bot mode, toggle **Joint** to also drag individual joint handles; leave it
 off for TCP-only movement.
 TCP mode supports Linear and Reorient motion, world-frame and tool-frame jogging,
 X/Y/Z direction locks, and automatic stop if dashboard commands stop arriving.
+
+## Spare Files
+
+Files that are not part of the active robot dashboard flow were moved under
+`spare/` for review before deletion. This includes older controller scripts,
+legacy MuJoCo runners, Arduino sketches, legacy XML variants, and mesh files not
+referenced by the active model XML.
 
 ## TCP Kinematics
 
