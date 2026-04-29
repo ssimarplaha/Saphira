@@ -53,7 +53,9 @@ positions, and MuJoCo's position controllers move the robot toward those targets
 The dashboard can also save full robot positions, play them back in order, and
 adjust playback speed while the sequence is running.
 Use **Joint** mode for individual joint sliders, or **TCP** mode to move either
-arm from its TCP with the joystick and Z controls.
+arm from its TCP with the velocity joystick and Z controls. TCP mode supports
+world-frame and tool-frame movement, and the simulator stops TCP motion
+automatically if dashboard commands stop arriving.
 
 ## TCP Kinematics
 

@@ -228,6 +228,33 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 "created_at": time.time(),
             }
 
+        if command_type == "set_tcp_velocity":
+            side = str(payload.get("side", "")).lower()
+            if side not in ("left", "right"):
+                raise ValueError("set_tcp_velocity side must be left or right.")
+
+            frame = str(payload.get("frame", "world")).lower()
+            if frame not in ("world", "tool"):
+                raise ValueError("set_tcp_velocity frame must be world or tool.")
+
+            raw_velocity = payload.get("velocity_mps")
+            if not isinstance(raw_velocity, list) or len(raw_velocity) != 3:
+                raise ValueError("set_tcp_velocity requires velocity_mps with three values.")
+
+            try:
+                velocity_mps = [float(value) for value in raw_velocity]
+            except (TypeError, ValueError) as exc:
+                raise ValueError("set_tcp_velocity values must be numbers.") from exc
+
+            return {
+                "command_id": payload.get("command_id") or str(time.time_ns()),
+                "command": "set_tcp_velocity",
+                "side": side,
+                "frame": frame,
+                "velocity_mps": velocity_mps,
+                "created_at": time.time(),
+            }
+
         raise ValueError("Unsupported command.")
 
     def normalize_positions(self, raw_positions: object) -> list[dict]:

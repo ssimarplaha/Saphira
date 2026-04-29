@@ -220,6 +220,15 @@
         accent-color: var(--accent);
       }
 
+      .tcp-frame-control {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
       .tcp-pad-wrap {
         display: grid;
         grid-template-columns: minmax(220px, 1fr) 96px;
@@ -589,14 +598,21 @@
                 <input
                   id="tcpStep"
                   type="range"
-                  min="0.001"
-                  max="0.02"
-                  step="0.001"
-                  value="0.006"
+                  min="0.005"
+                  max="0.08"
+                  step="0.005"
+                  value="0.025"
                   oninput="updateTcpStepLabel(this.value)"
                 >
-                <span class="speed-value" id="tcpStepValue">6 mm</span>
+                <span class="speed-value" id="tcpStepValue">25 mm/s</span>
               </label>
+              <div class="tcp-frame-control">
+                <span>Frame</span>
+                <div class="side-tabs" role="tablist" aria-label="TCP frame">
+                  <button class="side-tab active" id="tcpWorldFrameButton" type="button" onclick="setTcpFrame('world')">World</button>
+                  <button class="side-tab" id="tcpToolFrameButton" type="button" onclick="setTcpFrame('tool')">Tool</button>
+                </div>
+              </div>
               <div class="tcp-pad-wrap">
                 <div
                   class="tcp-joystick"
@@ -628,7 +644,7 @@
                   >Z-</button>
                 </div>
               </div>
-              <div class="tcp-vector" id="tcpVector">X 0.000 m, Y 0.000 m, Z 0.000 m</div>
+              <div class="tcp-vector" id="tcpVector">X 0.000 m/s, Y 0.000 m/s, Z 0.000 m/s</div>
             </div>
           </div>
           <div class="panel">
@@ -706,11 +722,13 @@
         savedPositions: loadSavedPositions(),
         controlMode: "joint",
         tcpSide: "left",
+        tcpFrame: "world",
       };
       const COMMAND_THROTTLE_MS = 16;
-      const TCP_COMMAND_MS = 80;
+      const TCP_COMMAND_MS = 50;
       const HISTORY_REFRESH_MS = 100;
       const PLAYBACK_SPEED_THROTTLE_MS = 120;
+      const TCP_JOYSTICK_DEADBAND = 0.08;
       let activeSliderId = null;
       let commandInFlight = false;
       let pendingJointCommand = null;
@@ -741,19 +759,25 @@
         document.getElementById("modeNote").textContent =
           state.controlMode === "joint" ? "Joint sliders" : "TCP joystick";
         if (state.controlMode !== "tcp") {
-          stopTcpJoystick();
-          stopTcpZ();
           pendingTcpCommand = null;
+          stopTcpJoystick(false);
+          stopTcpZ(false);
+          sendTcpStopCommand();
         } else {
           pendingJointCommand = null;
         }
       }
 
       function setTcpSide(side) {
-        state.tcpSide = side === "right" ? "right" : "left";
-        stopTcpJoystick();
-        stopTcpZ();
+        const nextSide = side === "right" ? "right" : "left";
+        const previousSide = state.tcpSide;
         pendingTcpCommand = null;
+        if (previousSide !== nextSide) {
+          sendTcpStopCommand(previousSide);
+        }
+        state.tcpSide = nextSide;
+        stopTcpJoystick(false);
+        stopTcpZ(false);
         document.getElementById("tcpLeftButton").classList.toggle("active", state.tcpSide === "left");
         document.getElementById("tcpRightButton").classList.toggle("active", state.tcpSide === "right");
         document.getElementById("tcpControlNote").textContent =
@@ -761,14 +785,22 @@
         renderTcpReadout(state.current);
       }
 
+      function setTcpFrame(frame) {
+        state.tcpFrame = frame === "tool" ? "tool" : "world";
+        document.getElementById("tcpWorldFrameButton").classList.toggle("active", state.tcpFrame === "world");
+        document.getElementById("tcpToolFrameButton").classList.toggle("active", state.tcpFrame === "tool");
+        sendTcpMotionIfActive(true);
+      }
+
       function currentTcpStep() {
         const slider = document.getElementById("tcpStep");
-        const value = Number(slider ? slider.value : 0.006);
-        return Number.isFinite(value) ? value : 0.006;
+        const value = Number(slider ? slider.value : 0.025);
+        return Number.isFinite(value) ? value : 0.025;
       }
 
       function updateTcpStepLabel(value) {
-        document.getElementById("tcpStepValue").textContent = `${formatNumber(Number(value) * 1000, 0)} mm`;
+        document.getElementById("tcpStepValue").textContent = `${formatNumber(Number(value) * 1000, 0)} mm/s`;
+        sendTcpMotionIfActive(true);
       }
 
       function setTcpVector(nextVector) {
@@ -778,9 +810,9 @@
           z: nextVector.z || 0,
         };
         document.getElementById("tcpVector").textContent =
-          `X ${formatNumber(tcpVector.x * currentTcpStep(), 3)} m, ` +
-          `Y ${formatNumber(tcpVector.y * currentTcpStep(), 3)} m, ` +
-          `Z ${formatNumber(tcpVector.z * currentTcpStep(), 3)} m`;
+          `X ${formatNumber(tcpVector.x * currentTcpStep(), 3)} m/s, ` +
+          `Y ${formatNumber(tcpVector.y * currentTcpStep(), 3)} m/s, ` +
+          `Z ${formatNumber(tcpVector.z * currentTcpStep(), 3)} m/s`;
       }
 
       function updateTcpKnob(x, y) {
@@ -797,14 +829,19 @@
         const radius = rect.width / 2;
         let x = (event.clientX - centerX) / radius;
         let y = (centerY - event.clientY) / radius;
-        const magnitude = Math.hypot(x, y);
+        let magnitude = Math.hypot(x, y);
         if (magnitude > 1) {
           x /= magnitude;
           y /= magnitude;
+          magnitude = 1;
         }
-        if (Math.hypot(x, y) < 0.08) {
+        if (magnitude < TCP_JOYSTICK_DEADBAND) {
           x = 0;
           y = 0;
+        } else {
+          const shaped = ((magnitude - TCP_JOYSTICK_DEADBAND) / (1 - TCP_JOYSTICK_DEADBAND)) ** 1.6;
+          x = (x / magnitude) * shaped;
+          y = (y / magnitude) * shaped;
         }
         updateTcpKnob(x, y);
         setTcpVector({ ...tcpVector, x, y });
@@ -821,26 +858,35 @@
         updateTcpJoystickFromEvent(event);
       }
 
-      function stopTcpJoystick() {
+      function stopTcpJoystick(sendUpdate = true) {
         tcpJoystickActive = false;
         updateTcpKnob(0, 0);
         setTcpVector({ ...tcpVector, x: 0, y: 0 });
+        if (sendUpdate) sendTcpMotionIfActive(true);
       }
 
       function startTcpZ(direction) {
         setTcpVector({ ...tcpVector, z: direction > 0 ? 1 : -1 });
+        sendTcpMotionIfActive(true);
       }
 
-      function stopTcpZ() {
+      function stopTcpZ(sendUpdate = true) {
         setTcpVector({ ...tcpVector, z: 0 });
+        if (sendUpdate) sendTcpMotionIfActive(true);
       }
 
-      function queueTcpCommand(deltaM) {
+      function queueTcpCommand(velocityMps, side = state.tcpSide) {
         pendingTcpCommand = {
-          command: "move_tcp",
-          side: state.tcpSide,
-          delta_m: deltaM,
+          command: "set_tcp_velocity",
+          side,
+          frame: state.tcpFrame,
+          velocity_mps: velocityMps,
         };
+      }
+
+      function sendTcpStopCommand(side = state.tcpSide) {
+        queueTcpCommand([0, 0, 0], side);
+        drainTcpCommandQueue();
       }
 
       async function drainTcpCommandQueue() {
@@ -857,16 +903,19 @@
         }
       }
 
-      function sendTcpMotionIfActive() {
+      function sendTcpMotionIfActive(force = false) {
         if (state.controlMode !== "tcp") return;
         const magnitude = Math.hypot(tcpVector.x, tcpVector.y, tcpVector.z);
-        if (magnitude < 0.001) return;
+        if (magnitude < 0.001) {
+          if (force) sendTcpStopCommand();
+          return;
+        }
 
-        const step = currentTcpStep();
+        const speed = currentTcpStep();
         queueTcpCommand([
-          tcpVector.x * step,
-          tcpVector.y * step,
-          tcpVector.z * step,
+          tcpVector.x * speed,
+          tcpVector.y * speed,
+          tcpVector.z * speed,
         ]);
         drainTcpCommandQueue();
       }

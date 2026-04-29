@@ -48,10 +48,10 @@ MIN_PLAYBACK_SPEED = 0.05
 MAX_PLAYBACK_SPEED = 8.0
 MAX_TCP_DELTA_M = 0.03
 MAX_TCP_SPEED_MPS = 0.08
-MAX_TCP_JOINT_SPEED_RAD_S = 2.0
+MAX_TCP_JOINT_SPEED_RAD_S = 6.0
 TCP_CONTROL_TIMEOUT_S = 0.25
 TCP_DEADBAND_MPS = 1e-4
-TCP_DAMPING = 1e-4
+TCP_DAMPING = 1e-6
 
 
 def start_dashboard_server(
@@ -441,6 +441,7 @@ class JointTeleop:
             delta_m = delta_m * (MAX_TCP_DELTA_M / delta_norm)
 
         self.stop_playback(export=False)
+        self.stop_tcp_velocity_control()
         ik_data = mujoco.MjData(self.model)
         ik_data.qpos[:] = self.target_qpos
         ik_data.qvel[:] = 0.0
@@ -597,6 +598,7 @@ class JointTeleop:
         if not waypoints:
             return
 
+        self.stop_tcp_velocity_control()
         try:
             requested_speed = float(command.get("speed_rad_per_sec", DEFAULT_PLAYBACK_SPEED))
         except (TypeError, ValueError):
@@ -687,6 +689,7 @@ class JointTeleop:
 
         while self.sim_time_accumulator >= timestep:
             self.advance_playback_target(timestep)
+            self.advance_tcp_velocity_target(timestep)
             if self.smoothing > 0:
                 alpha = 1.0 - np.exp(-self.smoothing * timestep)
                 self.control_qpos[:] = self.control_qpos + (
@@ -717,6 +720,7 @@ class JointTeleop:
 
     def change_selected_joint(self, direction: float) -> None:
         self.stop_playback(export=False)
+        self.stop_tcp_velocity_control()
         joint_id = self.joint_id()
         qpos_address = self.joint_qpos_address(joint_id)
         updated = self.target_qpos[qpos_address] + (direction * self.step)
@@ -731,6 +735,7 @@ class JointTeleop:
 
     def reset_pose(self) -> None:
         self.stop_playback(export=False)
+        self.stop_tcp_velocity_control()
         self.target_qpos[:] = self.reset_qpos
         self.apply_pose()
         print("[reset] restored initial pose")
