@@ -50,12 +50,15 @@ The active MuJoCo scene is `model/scene.xml`. Live telemetry is written to
 slider commands are written to `data/joint_teleop_command.json` and applied by
 the running MuJoCo teleop process. The dashboard sliders update actuator target
 positions, and MuJoCo's position controllers move the robot toward those targets.
-The dashboard can also save full robot positions, play them back in order, and
-adjust playback speed while the sequence is running.
-Use **Joint** mode for individual joint sliders, or **TCP** mode to move either
-arm from its TCP with the velocity joystick and Z controls. TCP mode supports
-world-frame and tool-frame movement, and the simulator stops TCP motion
-automatically if dashboard commands stop arriving.
+The dashboard can also save full robot positions, play them back in order, loop
+the saved move sequence, and adjust playback speed while the sequence is running.
+Use **Joint** mode for individual joint sliders, **TCP** mode to move either
+arm from its TCP with ABB-style joystick jogging, or **Co-Bot** mode to grab the
+dashboard TCP handle and drag the arm through the selected XY, XZ, or YZ plane.
+In Co-Bot mode, toggle **Joint** to also drag individual joint handles; leave it
+off for TCP-only movement.
+TCP mode supports Linear and Reorient motion, world-frame and tool-frame jogging,
+X/Y/Z direction locks, and automatic stop if dashboard commands stop arriving.
 
 ## TCP Kinematics
 

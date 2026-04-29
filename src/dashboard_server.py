@@ -25,6 +25,7 @@ STATE_PATH = DATA_DIR / "joint_teleop_state.json"
 HISTORY_PATH = DATA_DIR / "joint_teleop_history.jsonl"
 COMMAND_PATH = DATA_DIR / "joint_teleop_command.json"
 MAX_HISTORY_READ_BYTES = 512 * 1024
+CLIENT_DISCONNECT_ERRORS = (BrokenPipeError, ConnectionAbortedError, ConnectionResetError)
 
 
 def read_state() -> dict:
@@ -123,12 +124,23 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
 
         body = path.read_bytes()
-        self.send_response(HTTPStatus.OK)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
+        self.serve_body(body, content_type)
+
+    def serve_body(
+        self,
+        body: bytes,
+        content_type: str,
+        status: HTTPStatus = HTTPStatus.OK,
+    ) -> None:
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+        except CLIENT_DISCONNECT_ERRORS:
+            self.close_connection = True
 
     def read_json_body(self) -> dict:
         try:
@@ -175,12 +187,14 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 speed_rad_per_sec = float(payload.get("speed_rad_per_sec", 1.0))
             except (TypeError, ValueError) as exc:
                 raise ValueError("play_sequence speed_rad_per_sec must be a number.") from exc
+            loop = bool(payload.get("loop", False))
 
             return {
                 "command_id": payload.get("command_id") or str(time.time_ns()),
                 "command": "play_sequence",
                 "positions": positions,
                 "speed_rad_per_sec": speed_rad_per_sec,
+                "loop": loop,
                 "created_at": time.time(),
             }
 
@@ -203,6 +217,14 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 "command_id": payload.get("command_id") or str(time.time_ns()),
                 "command": "set_playback_speed",
                 "speed_rad_per_sec": speed_rad_per_sec,
+                "created_at": time.time(),
+            }
+
+        if command_type == "set_playback_loop":
+            return {
+                "command_id": payload.get("command_id") or str(time.time_ns()),
+                "command": "set_playback_loop",
+                "loop": bool(payload.get("loop", False)),
                 "created_at": time.time(),
             }
 
@@ -255,6 +277,44 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 "created_at": time.time(),
             }
 
+        if command_type == "set_tcp_jog":
+            side = str(payload.get("side", "")).lower()
+            if side not in ("left", "right"):
+                raise ValueError("set_tcp_jog side must be left or right.")
+
+            mode = str(payload.get("mode", "linear")).lower()
+            if mode not in ("linear", "reorient"):
+                raise ValueError("set_tcp_jog mode must be linear or reorient.")
+
+            frame = str(payload.get("frame", "world")).lower()
+            if frame not in ("world", "tool"):
+                raise ValueError("set_tcp_jog frame must be world or tool.")
+
+            raw_linear_velocity = payload.get("linear_velocity_mps", [0.0, 0.0, 0.0])
+            if not isinstance(raw_linear_velocity, list) or len(raw_linear_velocity) != 3:
+                raise ValueError("set_tcp_jog requires linear_velocity_mps with three values.")
+
+            raw_angular_velocity = payload.get("angular_velocity_rad_s", [0.0, 0.0, 0.0])
+            if not isinstance(raw_angular_velocity, list) or len(raw_angular_velocity) != 3:
+                raise ValueError("set_tcp_jog requires angular_velocity_rad_s with three values.")
+
+            try:
+                linear_velocity_mps = [float(value) for value in raw_linear_velocity]
+                angular_velocity_rad_s = [float(value) for value in raw_angular_velocity]
+            except (TypeError, ValueError) as exc:
+                raise ValueError("set_tcp_jog velocity values must be numbers.") from exc
+
+            return {
+                "command_id": payload.get("command_id") or str(time.time_ns()),
+                "command": "set_tcp_jog",
+                "side": side,
+                "mode": mode,
+                "frame": frame,
+                "linear_velocity_mps": linear_velocity_mps,
+                "angular_velocity_rad_s": angular_velocity_rad_s,
+                "created_at": time.time(),
+            }
+
         raise ValueError("Unsupported command.")
 
     def normalize_positions(self, raw_positions: object) -> list[dict]:
@@ -298,12 +358,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def serve_json(self, payload: dict, status: HTTPStatus = HTTPStatus.OK) -> None:
         body = json.dumps(payload).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
+        self.serve_body(body, "application/json; charset=utf-8", status)
 
 
 def parse_args() -> argparse.Namespace:

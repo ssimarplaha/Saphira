@@ -30,38 +30,102 @@
       .shell {
         max-width: 1600px;
         margin: 0 auto;
-        padding: 24px;
+        padding: 128px 24px 24px;
       }
 
       .brandbar {
+        position: fixed;
+        z-index: 40;
+        top: 0;
+        right: 0;
+        left: 0;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        margin-bottom: 20px;
-        padding: 4px 0 2px;
+        padding: 12px 24px 18px;
+        background: linear-gradient(180deg, rgba(11, 15, 18, 0.96), rgba(11, 15, 18, 0.82) 72%, transparent);
+        backdrop-filter: blur(16px);
+        transform: translateY(0);
+        transition: transform 180ms ease, background 180ms ease;
+        will-change: transform;
+      }
+
+      .brandbar.is-hidden {
+        pointer-events: none;
+        transform: translateY(calc(-100% - 12px));
+      }
+
+      .brandbar::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        width: min(560px, 100%);
+        height: 1px;
+        transform: translateX(-50%);
+        background: linear-gradient(90deg, transparent, rgba(62, 207, 142, 0.56), rgba(88, 166, 255, 0.42), transparent);
+      }
+
+      .brand-lockup {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        min-width: 0;
+        padding: 7px 12px;
+        border: 1px solid rgba(152, 166, 179, 0.22);
+        border-radius: 8px;
+        background: linear-gradient(135deg, rgba(18, 24, 29, 0.96), rgba(24, 33, 40, 0.76));
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
       }
 
       .brand-logo {
-        display: block;
-        width: min(320px, 58vw);
-        margin: 0 auto;
-        opacity: 0.94;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: clamp(250px, 26vw, 360px);
+        height: 82px;
+        padding: 5px 7px;
+        border: 1px solid rgba(231, 237, 242, 0.72);
+        border-radius: 8px;
+        background: #f4f7f8;
+        box-shadow: inset 0 -1px 0 rgba(11, 15, 18, 0.1), 0 12px 28px rgba(0, 0, 0, 0.24);
+        opacity: 1;
+        overflow: hidden;
       }
 
       .brand-logo img {
         display: block;
         width: 100%;
-        height: auto;
+        height: 100%;
+        object-fit: contain;
+        object-position: center;
         border-radius: 0;
-        filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.28));
+        transform: scale(1.17);
+      }
+
+      .brand-product {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 9px;
       }
 
       .brand-subtitle {
-        margin-top: 4px;
         color: var(--text);
-        font-size: 20px;
-        font-weight: 600;
+        font-size: clamp(28px, 3vw, 42px);
+        font-weight: 640;
+        line-height: 1;
+        text-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+      }
+
+      .brand-accent-line {
+        width: min(164px, 100%);
+        height: 3px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        box-shadow: 0 0 18px rgba(62, 207, 142, 0.28);
       }
 
       .metric,
@@ -120,9 +184,24 @@
         border-color: var(--accent);
       }
 
+      .command-button:disabled {
+        cursor: not-allowed;
+        opacity: 0.45;
+      }
+
+      .command-button:disabled:hover {
+        border-color: var(--line);
+      }
+
       .command-button.primary {
         border-color: rgba(62, 207, 142, 0.65);
         background: rgba(62, 207, 142, 0.12);
+      }
+
+      .command-button.toggle.active {
+        border-color: rgba(88, 166, 255, 0.7);
+        background: rgba(88, 166, 255, 0.14);
+        color: var(--text);
       }
 
       .command-button.danger:hover {
@@ -229,6 +308,18 @@
         font-size: 13px;
       }
 
+      .tcp-gripper-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .axis-lock-button.locked {
+        border-color: rgba(239, 107, 115, 0.55);
+        background: rgba(239, 107, 115, 0.12);
+        color: var(--text);
+      }
+
       .tcp-pad-wrap {
         display: grid;
         grid-template-columns: minmax(220px, 1fr) 96px;
@@ -277,6 +368,133 @@
         font-size: 13px;
         font-variant-numeric: tabular-nums;
         text-align: center;
+      }
+
+      .cobot-grid {
+        display: grid;
+        grid-template-columns: minmax(420px, 1.4fr) minmax(320px, 0.6fr);
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+
+      .cobot-stage {
+        position: relative;
+        min-height: 460px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background:
+          linear-gradient(90deg, rgba(152, 166, 179, 0.08) 1px, transparent 1px),
+          linear-gradient(0deg, rgba(152, 166, 179, 0.08) 1px, transparent 1px),
+          var(--panel-2);
+        background-size: 40px 40px;
+        overflow: hidden;
+      }
+
+      .cobot-svg {
+        display: block;
+        width: 100%;
+        height: 460px;
+        touch-action: none;
+      }
+
+      .cobot-axis {
+        stroke: rgba(152, 166, 179, 0.28);
+        stroke-width: 1;
+      }
+
+      .cobot-arm-line {
+        fill: none;
+        stroke: var(--accent-2);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 12;
+      }
+
+      .cobot-arm-halo {
+        fill: none;
+        stroke: rgba(88, 166, 255, 0.16);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 24;
+      }
+
+      .cobot-node-marker {
+        fill: var(--panel);
+        stroke: rgba(231, 237, 242, 0.74);
+        stroke-width: 2;
+      }
+
+      .cobot-joint-handle {
+        cursor: grab;
+        fill: rgba(88, 166, 255, 0.18);
+        stroke: var(--accent-2);
+      }
+
+      .cobot-joint-handle.dragging {
+        cursor: grabbing;
+        fill: rgba(88, 166, 255, 0.34);
+      }
+
+      .cobot-node-label {
+        fill: var(--muted);
+        font-size: 12px;
+        font-weight: 650;
+        text-anchor: middle;
+      }
+
+      .cobot-tcp-handle {
+        cursor: grab;
+        fill: rgba(62, 207, 142, 0.26);
+        stroke: var(--accent);
+        stroke-width: 3;
+      }
+
+      .cobot-tcp-handle.dragging {
+        cursor: grabbing;
+        fill: rgba(62, 207, 142, 0.42);
+      }
+
+      .cobot-controls {
+        display: grid;
+        gap: 14px;
+      }
+
+      .gripper-control {
+        display: grid;
+        gap: 8px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel-2);
+      }
+
+      .gripper-control-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 13px;
+      }
+
+      .gripper-control-label {
+        color: var(--text);
+        font-weight: 650;
+      }
+
+      .gripper-control-value {
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+
+      .gripper-slider {
+        width: 100%;
+        accent-color: var(--accent);
+      }
+
+      .cobot-readout {
+        display: grid;
+        gap: 10px;
       }
 
       .sequence-panel {
@@ -489,6 +707,7 @@
       }
 
       @media (max-width: 1100px) {
+        .cobot-grid,
         .tcp-grid,
         .grid-2,
         .grid-2.equal {
@@ -497,6 +716,22 @@
       }
 
       @media (max-width: 700px) {
+        .shell {
+          padding: 112px 16px 18px;
+        }
+
+        .mode-tabs {
+          flex-wrap: wrap;
+        }
+
+        .cobot-stage {
+          min-height: 360px;
+        }
+
+        .cobot-svg {
+          height: 360px;
+        }
+
         .sequence-controls,
         .tcp-pad-wrap,
         .tcp-readout,
@@ -519,18 +754,57 @@
         }
 
         .brand-logo {
-          width: min(250px, 72vw);
+          width: min(210px, 54vw);
+          height: 62px;
+          padding: 4px 5px;
+        }
+
+        .brand-lockup {
+          width: 100%;
+          gap: 12px;
+          padding: 8px;
+        }
+
+        .brand-subtitle {
+          font-size: 28px;
+        }
+
+        .brand-accent-line {
+          width: 112px;
+        }
+      }
+
+      @media (max-width: 360px) {
+        .shell {
+          padding-top: 170px;
+        }
+
+        .brand-lockup {
+          flex-direction: column;
+        }
+
+        .brand-logo {
+          width: min(240px, 78vw);
+        }
+
+        .brand-product {
+          align-items: center;
         }
       }
     </style>
   </head>
   <body>
     <div class="shell">
-      <div class="brandbar" aria-label="Openaxis">
-        <div class="brand-logo">
-          <img src="../data/logo.png" alt="Openaxis">
+      <div class="brandbar" aria-label="Openaxis Saphira">
+        <div class="brand-lockup">
+          <div class="brand-logo">
+            <img src="../data/logo.png" alt="Openaxis">
+          </div>
+          <div class="brand-product">
+            <div class="brand-subtitle">Saphira</div>
+            <div class="brand-accent-line" aria-hidden="true"></div>
+          </div>
         </div>
-        <div class="brand-subtitle">Saphire</div>
       </div>
 
       <div class="panel mode-panel">
@@ -542,6 +816,7 @@
           <div class="mode-tabs" role="tablist" aria-label="Control mode">
             <button class="mode-tab active" id="jointModeButton" type="button" onclick="setControlMode('joint')">Joint</button>
             <button class="mode-tab" id="tcpModeButton" type="button" onclick="setControlMode('tcp')">TCP</button>
+            <button class="mode-tab" id="coBotModeButton" type="button" onclick="setControlMode('cobot')">Co-Bot</button>
           </div>
         </div>
       </div>
@@ -556,6 +831,13 @@
             <button class="command-button primary" type="button" onclick="saveCurrentPosition()">Save Position</button>
             <button class="command-button primary" type="button" onclick="playSavedPositions()">Play</button>
             <button class="command-button" type="button" onclick="stopPlayback()">Stop</button>
+            <button
+              class="command-button toggle"
+              id="loopPlaybackButton"
+              type="button"
+              aria-pressed="false"
+              onclick="togglePlaybackLoop()"
+            >Loop</button>
             <button class="command-button danger" type="button" onclick="clearSavedPositions()">Clear</button>
           </div>
         </div>
@@ -607,12 +889,35 @@
                 <span class="speed-value" id="tcpStepValue">25 mm/s</span>
               </label>
               <div class="tcp-frame-control">
+                <span>Motion</span>
+                <div class="side-tabs" role="tablist" aria-label="TCP motion">
+                  <button class="side-tab active" id="tcpLinearModeButton" type="button" onclick="setTcpJogMode('linear')">Linear</button>
+                  <button class="side-tab" id="tcpReorientModeButton" type="button" onclick="setTcpJogMode('reorient')">Reorient</button>
+                </div>
+              </div>
+              <div class="tcp-frame-control">
                 <span>Frame</span>
                 <div class="side-tabs" role="tablist" aria-label="TCP frame">
                   <button class="side-tab active" id="tcpWorldFrameButton" type="button" onclick="setTcpFrame('world')">World</button>
                   <button class="side-tab" id="tcpToolFrameButton" type="button" onclick="setTcpFrame('tool')">Tool</button>
                 </div>
               </div>
+              <div class="tcp-frame-control">
+                <span>Lock</span>
+                <div class="side-tabs" role="tablist" aria-label="TCP axis lock">
+                  <button class="side-tab axis-lock-button" id="tcpLockXButton" type="button" onclick="toggleTcpAxisLock('x')">X</button>
+                  <button class="side-tab axis-lock-button" id="tcpLockYButton" type="button" onclick="toggleTcpAxisLock('y')">Y</button>
+                  <button class="side-tab axis-lock-button" id="tcpLockZButton" type="button" onclick="toggleTcpAxisLock('z')">Z</button>
+                </div>
+              </div>
+              <div class="tcp-frame-control">
+                <span>Gripper</span>
+                <div class="tcp-gripper-actions">
+                  <button class="command-button" id="tcpGripperOpenButton" type="button" onclick="setTcpGripper('open')">Gripper Open</button>
+                  <button class="command-button" id="tcpGripperCloseButton" type="button" onclick="setTcpGripper('close')">Gripper Close</button>
+                </div>
+              </div>
+              <div class="tcp-vector" id="tcpGripperStatus">Gripper waiting</div>
               <div class="tcp-pad-wrap">
                 <div
                   class="tcp-joystick"
@@ -664,6 +969,120 @@
               <div class="tcp-stat">
                 <div class="tcp-stat-label">Z</div>
                 <div class="tcp-stat-value" id="tcpZ">-</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mode-content" id="coBotModePanel" hidden>
+        <div class="cobot-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Co-Bot Arm</div>
+                <div class="panel-note" id="coBotControlNote">Left arm TCP</div>
+              </div>
+              <div class="side-tabs" role="tablist" aria-label="Co-Bot arm">
+                <button class="side-tab active" id="coBotLeftButton" type="button" onclick="setCoBotSide('left')">Left</button>
+                <button class="side-tab" id="coBotRightButton" type="button" onclick="setCoBotSide('right')">Right</button>
+              </div>
+            </div>
+            <div class="cobot-stage" id="coBotStage">
+              <svg
+                class="cobot-svg"
+                id="coBotSvg"
+                viewBox="0 0 720 460"
+                role="img"
+                aria-label="Co-Bot arm"
+                onpointermove="moveCoBotTcpDrag(event)"
+                onpointerup="stopCoBotTcpDrag(event)"
+                onpointercancel="stopCoBotTcpDrag(event)"
+                onlostpointercapture="stopCoBotTcpDrag(event)"
+              >
+                <line class="cobot-axis" x1="360" y1="28" x2="360" y2="432"></line>
+                <line class="cobot-axis" x1="28" y1="230" x2="692" y2="230"></line>
+                <polyline class="cobot-arm-halo" id="coBotArmHalo" points=""></polyline>
+                <polyline class="cobot-arm-line" id="coBotArmLine" points=""></polyline>
+                <g id="coBotNodes"></g>
+              </svg>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">Co-Bot Control</div>
+              <div class="panel-note" id="coBotStatus">Waiting</div>
+            </div>
+            <div class="cobot-controls">
+              <div class="tcp-frame-control">
+                <span>Plane</span>
+                <div class="side-tabs" role="tablist" aria-label="Co-Bot plane">
+                  <button class="side-tab" id="coBotPlaneXYButton" type="button" onclick="setCoBotPlane('xy')">XY</button>
+                  <button class="side-tab active" id="coBotPlaneXZButton" type="button" onclick="setCoBotPlane('xz')">XZ</button>
+                  <button class="side-tab" id="coBotPlaneYZButton" type="button" onclick="setCoBotPlane('yz')">YZ</button>
+                </div>
+              </div>
+              <div class="tcp-frame-control">
+                <span>Control</span>
+                <button
+                  class="command-button toggle"
+                  id="coBotJointButton"
+                  type="button"
+                  aria-pressed="false"
+                  onclick="toggleCoBotJointMode()"
+                >Joint</button>
+              </div>
+              <label class="tcp-speed-control">
+                <span>Gain</span>
+                <input
+                  id="coBotGain"
+                  type="range"
+                  min="0.25"
+                  max="2"
+                  step="0.25"
+                  value="1"
+                  oninput="updateCoBotGainLabel(this.value)"
+                >
+                <span class="speed-value" id="coBotGainValue">1.00x</span>
+              </label>
+              <div class="gripper-control">
+                <div class="gripper-control-header">
+                  <span class="gripper-control-label">Gripper</span>
+                  <span class="gripper-control-value" id="coBotGripperValue">-</span>
+                </div>
+                <input
+                  class="gripper-slider"
+                  id="coBotGripperSlider"
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.001"
+                  value="0"
+                  disabled
+                  onpointerdown="startCoBotGripperInput()"
+                  onpointerup="handleCoBotGripperCommit(this.value)"
+                  onpointercancel="handleCoBotGripperCommit(this.value)"
+                  oninput="handleCoBotGripperInput(this.value)"
+                  onchange="handleCoBotGripperCommit(this.value)"
+                >
+                <div class="tcp-vector" id="coBotGripperName">Waiting for hand joint</div>
+              </div>
+              <div class="cobot-readout">
+                <div class="tcp-readout">
+                  <div class="tcp-stat">
+                    <div class="tcp-stat-label">X</div>
+                    <div class="tcp-stat-value" id="coBotX">-</div>
+                  </div>
+                  <div class="tcp-stat">
+                    <div class="tcp-stat-label">Y</div>
+                    <div class="tcp-stat-value" id="coBotY">-</div>
+                  </div>
+                  <div class="tcp-stat">
+                    <div class="tcp-stat-label">Z</div>
+                    <div class="tcp-stat-value" id="coBotZ">-</div>
+                  </div>
+                </div>
+                <div class="tcp-vector" id="coBotDelta">Delta X 0.000 m, Y 0.000 m, Z 0.000 m</div>
               </div>
             </div>
           </div>
@@ -723,12 +1142,41 @@
         controlMode: "joint",
         tcpSide: "left",
         tcpFrame: "world",
+        tcpJogMode: "linear",
+        tcpLocks: { x: false, y: false, z: false },
+        tcpLinearSpeed: 0.025,
+        tcpAngularSpeed: 0.35,
+        coBotSide: "left",
+        coBotPlane: "xz",
+        coBotGain: 1,
+        coBotJointMode: false,
+        playbackLoop: false,
       };
       const COMMAND_THROTTLE_MS = 16;
       const TCP_COMMAND_MS = 50;
+      const COBOT_COMMAND_MS = 35;
+      const COBOT_MAX_DELTA_M = 0.012;
+      const COBOT_VIEWBOX = { width: 720, height: 460, padding: 54 };
+      const COBOT_BASE_SCALE = 1700;
+      const COBOT_MIN_SCALE = 900;
+      const COBOT_ARM_RESPONSE = 24;
+      const COBOT_ARM_DRAG_RESPONSE = 36;
+      const COBOT_VIEW_RESPONSE = 12;
+      const COBOT_JOINT_DRAG_RAD_PER_PX = 0.006;
+      const COBOT_SHOULDER_POSITIONS_M = {
+        left: [-0.068, 0, 0.245],
+        right: [0.068, -0.0004, 0.245],
+      };
       const HISTORY_REFRESH_MS = 100;
       const PLAYBACK_SPEED_THROTTLE_MS = 120;
       const TCP_JOYSTICK_DEADBAND = 0.08;
+      const TCP_LINEAR_SPEED_RANGE = { min: 0.005, max: 0.08, step: 0.005 };
+      const TCP_ANGULAR_SPEED_RANGE = { min: 0.05, max: 1.2, step: 0.05 };
+      const GRIPPER_OPEN_RAD = 0;
+      const GRIPPER_CLOSE_LIMITS_RAD = {
+        left: 50 * Math.PI / 180,
+        right: -50 * Math.PI / 180,
+      };
       let activeSliderId = null;
       let commandInFlight = false;
       let pendingJointCommand = null;
@@ -736,10 +1184,78 @@
       let pendingTcpCommand = null;
       let tcpJoystickActive = false;
       let tcpVector = { x: 0, y: 0, z: 0 };
+      let coBotCommandInFlight = false;
+      let pendingCoBotCommand = null;
+      let coBotDragActive = false;
+      let coBotJointDrag = null;
+      let coBotLastPointer = null;
+      let coBotPreviewDelta = [0, 0, 0];
+      let coBotVisualArm = { key: "", points: [], updatedAt: 0 };
+      let coBotProjection = {
+        key: "",
+        scale: COBOT_BASE_SCALE,
+        axes: { horizontal: 0, vertical: 2 },
+        anchorH: 0,
+        anchorV: 0,
+        shoulderX: COBOT_VIEWBOX.width / 2,
+        shoulderY: 132,
+        updatedAt: 0,
+      };
       let commandSequence = 0;
       let lastHistoryRefreshAt = 0;
       let lastHistorySignature = "";
       let playbackSpeedTimer = null;
+      const BRAND_HIDE_SCROLL_Y = 120;
+      const BRAND_REVEAL_DELTA = 10;
+      let brandLastScrollY = window.scrollY || 0;
+      let brandRevealTravel = 0;
+      let brandScrollFrame = null;
+
+      function setBrandbarHidden(hidden) {
+        const brandbar = document.querySelector(".brandbar");
+        if (!brandbar) return;
+        brandbar.classList.toggle("is-hidden", hidden);
+      }
+
+      function updateBrandbarVisibility() {
+        brandScrollFrame = null;
+        const currentScrollY = Math.max(window.scrollY || document.documentElement.scrollTop || 0, 0);
+        const deltaY = currentScrollY - brandLastScrollY;
+
+        if (currentScrollY <= 24) {
+          setBrandbarHidden(false);
+          brandRevealTravel = 0;
+        } else if (deltaY > 2 && currentScrollY > BRAND_HIDE_SCROLL_Y) {
+          setBrandbarHidden(true);
+          brandRevealTravel = 0;
+        } else if (deltaY < -1) {
+          brandRevealTravel += Math.abs(deltaY);
+          if (brandRevealTravel >= BRAND_REVEAL_DELTA) {
+            setBrandbarHidden(false);
+            brandRevealTravel = 0;
+          }
+        } else if (deltaY >= 0) {
+          brandRevealTravel = 0;
+        }
+
+        brandLastScrollY = currentScrollY;
+      }
+
+      function scheduleBrandbarVisibilityUpdate() {
+        if (brandScrollFrame !== null) return;
+        brandScrollFrame = window.requestAnimationFrame(updateBrandbarVisibility);
+      }
+
+      function handleBrandbarWheel(event) {
+        const currentScrollY = Math.max(window.scrollY || document.documentElement.scrollTop || 0, 0);
+        if (event.deltaY < -BRAND_REVEAL_DELTA) {
+          setBrandbarHidden(false);
+          brandRevealTravel = 0;
+        } else if (event.deltaY > BRAND_REVEAL_DELTA && currentScrollY > BRAND_HIDE_SCROLL_Y) {
+          setBrandbarHidden(true);
+          brandRevealTravel = 0;
+        }
+      }
 
       function formatNumber(value, digits = 3) {
         return Number.isFinite(value) ? value.toFixed(digits) : "-";
@@ -750,21 +1266,54 @@
         return new Date(ts * 1000).toLocaleTimeString();
       }
 
+      function clampNumber(value, min, max) {
+        return Math.min(Math.max(value, min), max);
+      }
+
+      function coBotModeNote() {
+        return state.coBotJointMode ? "Co-Bot TCP + joint drag" : "Co-Bot TCP drag";
+      }
+
+      function renderCoBotControlNote() {
+        document.getElementById("coBotControlNote").textContent =
+          `${state.coBotSide === "left" ? "Left" : "Right"} arm ` +
+          (state.coBotJointMode ? "TCP + joints" : "TCP");
+      }
+
       function setControlMode(mode) {
-        state.controlMode = mode === "tcp" ? "tcp" : "joint";
+        state.controlMode = mode === "tcp" || mode === "cobot" ? mode : "joint";
         document.getElementById("jointModePanel").hidden = state.controlMode !== "joint";
         document.getElementById("tcpModePanel").hidden = state.controlMode !== "tcp";
+        document.getElementById("coBotModePanel").hidden = state.controlMode !== "cobot";
         document.getElementById("jointModeButton").classList.toggle("active", state.controlMode === "joint");
         document.getElementById("tcpModeButton").classList.toggle("active", state.controlMode === "tcp");
-        document.getElementById("modeNote").textContent =
-          state.controlMode === "joint" ? "Joint sliders" : "TCP joystick";
+        document.getElementById("coBotModeButton").classList.toggle("active", state.controlMode === "cobot");
+        document.getElementById("modeNote").textContent = {
+          joint: "Joint sliders",
+          tcp: "TCP joystick",
+          cobot: coBotModeNote(),
+        }[state.controlMode];
         if (state.controlMode !== "tcp") {
           pendingTcpCommand = null;
           stopTcpJoystick(false);
           stopTcpZ(false);
           sendTcpStopCommand();
-        } else {
+        }
+        if (state.controlMode !== "cobot") {
+          stopCoBotTcpDrag(null, false);
+          pendingCoBotCommand = null;
+        }
+        if (state.controlMode !== "joint") {
           pendingJointCommand = null;
+        }
+        if (state.controlMode === "cobot") {
+          renderCoBotJointMode();
+          renderCoBotArm(state.current);
+          renderCoBotReadout(state.current);
+          renderCoBotGripper(state.current);
+        }
+        if (state.controlMode === "tcp") {
+          renderTcpGripper(state.current);
         }
       }
 
@@ -783,6 +1332,7 @@
         document.getElementById("tcpControlNote").textContent =
           `${state.tcpSide === "left" ? "Left" : "Right"} arm TCP`;
         renderTcpReadout(state.current);
+        renderTcpGripper(state.current);
       }
 
       function setTcpFrame(frame) {
@@ -792,27 +1342,80 @@
         sendTcpMotionIfActive(true);
       }
 
+      function setTcpJogMode(mode) {
+        state.tcpJogMode = mode === "reorient" ? "reorient" : "linear";
+        document.getElementById("tcpLinearModeButton").classList.toggle("active", state.tcpJogMode === "linear");
+        document.getElementById("tcpReorientModeButton").classList.toggle("active", state.tcpJogMode === "reorient");
+        configureTcpSpeedSlider();
+        setTcpVector(tcpVector);
+        sendTcpMotionIfActive(true);
+      }
+
+      function toggleTcpAxisLock(axis) {
+        if (!["x", "y", "z"].includes(axis)) return;
+        state.tcpLocks[axis] = !state.tcpLocks[axis];
+        renderTcpAxisLocks();
+        setTcpVector(tcpVector);
+        sendTcpMotionIfActive(true);
+      }
+
+      function renderTcpAxisLocks() {
+        document.getElementById("tcpLockXButton").classList.toggle("locked", state.tcpLocks.x);
+        document.getElementById("tcpLockYButton").classList.toggle("locked", state.tcpLocks.y);
+        document.getElementById("tcpLockZButton").classList.toggle("locked", state.tcpLocks.z);
+      }
+
+      function configureTcpSpeedSlider() {
+        const slider = document.getElementById("tcpStep");
+        const range = state.tcpJogMode === "reorient" ? TCP_ANGULAR_SPEED_RANGE : TCP_LINEAR_SPEED_RANGE;
+        const value = state.tcpJogMode === "reorient" ? state.tcpAngularSpeed : state.tcpLinearSpeed;
+        slider.min = String(range.min);
+        slider.max = String(range.max);
+        slider.step = String(range.step);
+        slider.value = String(value);
+        updateTcpStepLabel(value, false);
+      }
+
       function currentTcpStep() {
         const slider = document.getElementById("tcpStep");
         const value = Number(slider ? slider.value : 0.025);
         return Number.isFinite(value) ? value : 0.025;
       }
 
-      function updateTcpStepLabel(value) {
-        document.getElementById("tcpStepValue").textContent = `${formatNumber(Number(value) * 1000, 0)} mm/s`;
-        sendTcpMotionIfActive(true);
+      function updateTcpStepLabel(value, sendUpdate = true) {
+        const numericValue = Number(value);
+        if (state.tcpJogMode === "reorient") {
+          state.tcpAngularSpeed = Number.isFinite(numericValue) ? numericValue : state.tcpAngularSpeed;
+          document.getElementById("tcpStepValue").textContent =
+            `${formatNumber(state.tcpAngularSpeed * 57.295779513, 0)} deg/s`;
+        } else {
+          state.tcpLinearSpeed = Number.isFinite(numericValue) ? numericValue : state.tcpLinearSpeed;
+          document.getElementById("tcpStepValue").textContent =
+            `${formatNumber(state.tcpLinearSpeed * 1000, 0)} mm/s`;
+        }
+        setTcpVector(tcpVector);
+        if (sendUpdate) sendTcpMotionIfActive(true);
       }
 
       function setTcpVector(nextVector) {
         tcpVector = {
-          x: nextVector.x || 0,
-          y: nextVector.y || 0,
-          z: nextVector.z || 0,
+          x: state.tcpLocks.x ? 0 : nextVector.x || 0,
+          y: state.tcpLocks.y ? 0 : nextVector.y || 0,
+          z: state.tcpLocks.z ? 0 : nextVector.z || 0,
         };
-        document.getElementById("tcpVector").textContent =
-          `X ${formatNumber(tcpVector.x * currentTcpStep(), 3)} m/s, ` +
-          `Y ${formatNumber(tcpVector.y * currentTcpStep(), 3)} m/s, ` +
-          `Z ${formatNumber(tcpVector.z * currentTcpStep(), 3)} m/s`;
+        const speed = currentTcpStep();
+        if (state.tcpJogMode === "reorient") {
+          const scale = speed * 57.295779513;
+          document.getElementById("tcpVector").textContent =
+            `RX ${formatNumber(tcpVector.x * scale, 1)} deg/s, ` +
+            `RY ${formatNumber(tcpVector.y * scale, 1)} deg/s, ` +
+            `RZ ${formatNumber(tcpVector.z * scale, 1)} deg/s`;
+        } else {
+          document.getElementById("tcpVector").textContent =
+            `X ${formatNumber(tcpVector.x * speed, 3)} m/s, ` +
+            `Y ${formatNumber(tcpVector.y * speed, 3)} m/s, ` +
+            `Z ${formatNumber(tcpVector.z * speed, 3)} m/s`;
+        }
       }
 
       function updateTcpKnob(x, y) {
@@ -843,6 +1446,8 @@
           x = (x / magnitude) * shaped;
           y = (y / magnitude) * shaped;
         }
+        if (state.tcpLocks.x) x = 0;
+        if (state.tcpLocks.y) y = 0;
         updateTcpKnob(x, y);
         setTcpVector({ ...tcpVector, x, y });
       }
@@ -866,7 +1471,7 @@
       }
 
       function startTcpZ(direction) {
-        setTcpVector({ ...tcpVector, z: direction > 0 ? 1 : -1 });
+        setTcpVector({ ...tcpVector, z: state.tcpLocks.z ? 0 : direction > 0 ? 1 : -1 });
         sendTcpMotionIfActive(true);
       }
 
@@ -875,17 +1480,49 @@
         if (sendUpdate) sendTcpMotionIfActive(true);
       }
 
-      function queueTcpCommand(velocityMps, side = state.tcpSide) {
+      function tcpJogPayload(vector) {
+        const speed = currentTcpStep();
+        if (state.tcpJogMode === "reorient") {
+          return {
+            linear_velocity_mps: [0, 0, 0],
+            angular_velocity_rad_s: [
+              vector.x * speed,
+              vector.y * speed,
+              vector.z * speed,
+            ],
+          };
+        }
+
+        return {
+          linear_velocity_mps: [
+            vector.x * speed,
+            vector.y * speed,
+            vector.z * speed,
+          ],
+          angular_velocity_rad_s: [0, 0, 0],
+        };
+      }
+
+      function queueTcpCommand(vector, side = state.tcpSide) {
+        const jog = tcpJogPayload(vector);
         pendingTcpCommand = {
-          command: "set_tcp_velocity",
+          command: "set_tcp_jog",
           side,
+          mode: state.tcpJogMode,
           frame: state.tcpFrame,
-          velocity_mps: velocityMps,
+          ...jog,
         };
       }
 
       function sendTcpStopCommand(side = state.tcpSide) {
-        queueTcpCommand([0, 0, 0], side);
+        pendingTcpCommand = {
+          command: "set_tcp_jog",
+          side,
+          mode: state.tcpJogMode,
+          frame: state.tcpFrame,
+          linear_velocity_mps: [0, 0, 0],
+          angular_velocity_rad_s: [0, 0, 0],
+        };
         drainTcpCommandQueue();
       }
 
@@ -911,12 +1548,7 @@
           return;
         }
 
-        const speed = currentTcpStep();
-        queueTcpCommand([
-          tcpVector.x * speed,
-          tcpVector.y * speed,
-          tcpVector.z * speed,
-        ]);
+        queueTcpCommand(tcpVector);
         drainTcpCommandQueue();
       }
 
@@ -934,6 +1566,810 @@
         document.getElementById("tcpX").textContent = `${formatNumber(tcp.position_m[0], 4)} m`;
         document.getElementById("tcpY").textContent = `${formatNumber(tcp.position_m[1], 4)} m`;
         document.getElementById("tcpZ").textContent = `${formatNumber(tcp.position_m[2], 4)} m`;
+      }
+
+      function gripperJointNameForSide(side) {
+        return side === "right" ? "right/R_Hand" : "left/L_Hand";
+      }
+
+      function gripperSideForJoint(joint) {
+        const name = String(joint && joint.name || "");
+        if (name === "left/L_Hand" || (name.startsWith("left/") && name.toLowerCase().includes("hand"))) {
+          return "left";
+        }
+        if (name === "right/R_Hand" || (name.startsWith("right/") && name.toLowerCase().includes("hand"))) {
+          return "right";
+        }
+        return "";
+      }
+
+      function gripperMotionRange(joint, side = gripperSideForJoint(joint)) {
+        const rangeMin = Number(joint && joint.range_min);
+        const rangeMax = Number(joint && joint.range_max);
+        const closeLimit = GRIPPER_CLOSE_LIMITS_RAD[side];
+        if (
+          !side ||
+          !Number.isFinite(rangeMin) ||
+          !Number.isFinite(rangeMax) ||
+          !Number.isFinite(closeLimit)
+        ) {
+          return null;
+        }
+
+        const openValue = clampNumber(GRIPPER_OPEN_RAD, rangeMin, rangeMax);
+        const closeValue = clampNumber(closeLimit, rangeMin, rangeMax);
+        return {
+          min: Math.min(openValue, closeValue),
+          max: Math.max(openValue, closeValue),
+          open: openValue,
+          close: closeValue,
+        };
+      }
+
+      function clampGripperJointValue(joint, valueRad) {
+        const range = gripperMotionRange(joint);
+        return range ? clampNumber(valueRad, range.min, range.max) : valueRad;
+      }
+
+      function gripperJointForSide(side, current = state.current) {
+        const joints = current && Array.isArray(current.joints) ? current.joints : [];
+        const expectedName = gripperJointNameForSide(side);
+        return joints.find((joint) => joint.name === expectedName)
+          || joints.find((joint) => {
+            const name = String(joint.name || "");
+            return name.startsWith(`${side}/`) && name.toLowerCase().includes("hand");
+          })
+          || null;
+      }
+
+      function gripperTargetRad(joint) {
+        const value = Number(joint.target_rad ?? joint.value_rad);
+        const target = Number.isFinite(value) ? value : GRIPPER_OPEN_RAD;
+        return clampGripperJointValue(joint, target);
+      }
+
+      function gripperActionValue(joint, side, action) {
+        const range = gripperMotionRange(joint, side);
+        if (!range) {
+          return gripperTargetRad(joint);
+        }
+        return action === "close" ? range.close : range.open;
+      }
+
+      function gripperValueLabel(valueRad) {
+        return `${formatNumber(valueRad, 3)} rad / ${formatNumber(valueRad * 57.295779513, 1)} deg`;
+      }
+
+      function jointControlRange(joint) {
+        const gripperRange = gripperMotionRange(joint);
+        if (gripperRange) return gripperRange;
+
+        const rangeMin = Number(joint && joint.range_min);
+        const rangeMax = Number(joint && joint.range_max);
+        return {
+          min: Number.isFinite(rangeMin) ? rangeMin : 0,
+          max: Number.isFinite(rangeMax) ? rangeMax : 0,
+        };
+      }
+
+      function jointControlValue(joint, valueRad) {
+        const numericValue = Number(valueRad);
+        if (!Number.isFinite(numericValue)) return 0;
+        const range = jointControlRange(joint);
+        return clampNumber(numericValue, range.min, range.max);
+      }
+
+      function setTcpGripper(action) {
+        const joint = gripperJointForSide(state.tcpSide);
+        if (!joint) return;
+        const valueRad = gripperActionValue(joint, state.tcpSide, action);
+        queueJointCommand(joint.joint_id, valueRad, true);
+        updateTcpGripperStatus(joint, valueRad);
+        if (state.coBotSide === state.tcpSide) {
+          updateCoBotGripperPreview(joint, valueRad);
+        }
+      }
+
+      function updateTcpGripperStatus(joint, valueRad = gripperTargetRad(joint)) {
+        const status = document.getElementById("tcpGripperStatus");
+        if (status) {
+          status.textContent = `${joint.name}: ${gripperValueLabel(valueRad)}`;
+        }
+      }
+
+      function renderTcpGripper(current) {
+        const joint = gripperJointForSide(state.tcpSide, current);
+        const openButton = document.getElementById("tcpGripperOpenButton");
+        const closeButton = document.getElementById("tcpGripperCloseButton");
+        if (openButton) openButton.disabled = !joint;
+        if (closeButton) closeButton.disabled = !joint;
+        const status = document.getElementById("tcpGripperStatus");
+        if (!joint) {
+          if (status) status.textContent = "Gripper waiting for hand joint";
+          return;
+        }
+        updateTcpGripperStatus(joint);
+      }
+
+      function updateCoBotGripperPreview(joint, valueRad) {
+        const slider = document.getElementById("coBotGripperSlider");
+        const valueEl = document.getElementById("coBotGripperValue");
+        const nameEl = document.getElementById("coBotGripperName");
+        if (!slider || !valueEl || !nameEl) return;
+
+        const range = gripperMotionRange(joint);
+        const clampedValue = clampGripperJointValue(joint, valueRad);
+        slider.disabled = false;
+        slider.min = String(range ? range.min : joint.range_min);
+        slider.max = String(range ? range.max : joint.range_max);
+        slider.value = String(clampedValue);
+        slider.dataset.jointId = String(joint.joint_id);
+        valueEl.textContent = gripperValueLabel(clampedValue);
+        nameEl.textContent = joint.name;
+      }
+
+      function renderCoBotGripper(current) {
+        const slider = document.getElementById("coBotGripperSlider");
+        const valueEl = document.getElementById("coBotGripperValue");
+        const nameEl = document.getElementById("coBotGripperName");
+        if (!slider || !valueEl || !nameEl) return;
+
+        const joint = gripperJointForSide(state.coBotSide, current);
+        if (!joint) {
+          slider.disabled = true;
+          slider.dataset.jointId = "";
+          valueEl.textContent = "-";
+          nameEl.textContent = "Waiting for hand joint";
+          return;
+        }
+
+        slider.disabled = false;
+        const range = gripperMotionRange(joint);
+        slider.min = String(range ? range.min : joint.range_min);
+        slider.max = String(range ? range.max : joint.range_max);
+        slider.step = "0.001";
+        if (activeSliderId === joint.joint_id) return;
+        updateCoBotGripperPreview(joint, gripperTargetRad(joint));
+      }
+
+      function startCoBotGripperInput() {
+        const joint = gripperJointForSide(state.coBotSide);
+        activeSliderId = joint ? joint.joint_id : null;
+      }
+
+      function handleCoBotGripperInput(value) {
+        const joint = gripperJointForSide(state.coBotSide);
+        if (!joint) return;
+        const valueRad = clampGripperJointValue(joint, Number(value));
+        if (!Number.isFinite(valueRad)) return;
+        activeSliderId = joint.joint_id;
+        updateCoBotGripperPreview(joint, valueRad);
+        queueJointCommand(joint.joint_id, valueRad);
+      }
+
+      function handleCoBotGripperCommit(value) {
+        const joint = gripperJointForSide(state.coBotSide);
+        if (!joint) {
+          activeSliderId = null;
+          return;
+        }
+        const valueRad = clampGripperJointValue(joint, Number(value));
+        activeSliderId = null;
+        if (!Number.isFinite(valueRad)) return;
+        updateCoBotGripperPreview(joint, valueRad);
+        queueJointCommand(joint.joint_id, valueRad, true);
+      }
+
+      function coBotPlaneAxes(plane = state.coBotPlane) {
+        if (plane === "xy") return { horizontal: 0, vertical: 1 };
+        if (plane === "yz") return { horizontal: 1, vertical: 2 };
+        return { horizontal: 0, vertical: 2 };
+      }
+
+      function renderCoBotJointMode() {
+        const button = document.getElementById("coBotJointButton");
+        if (!button) return;
+        button.classList.toggle("active", state.coBotJointMode);
+        button.setAttribute("aria-pressed", String(state.coBotJointMode));
+        renderCoBotControlNote();
+        if (state.controlMode === "cobot") {
+          document.getElementById("modeNote").textContent = coBotModeNote();
+        }
+      }
+
+      function toggleCoBotJointMode() {
+        state.coBotJointMode = !state.coBotJointMode;
+        stopCoBotTcpDrag(null, false);
+        renderCoBotJointMode();
+        renderCoBotArm(state.current);
+        renderCoBotGripper(state.current);
+      }
+
+      function setCoBotSide(side) {
+        state.coBotSide = side === "right" ? "right" : "left";
+        pendingCoBotCommand = null;
+        stopCoBotTcpDrag(null, false);
+        resetCoBotVisualArm();
+        document.getElementById("coBotLeftButton").classList.toggle("active", state.coBotSide === "left");
+        document.getElementById("coBotRightButton").classList.toggle("active", state.coBotSide === "right");
+        renderCoBotControlNote();
+        renderCoBotArm(state.current);
+        renderCoBotReadout(state.current);
+        renderCoBotGripper(state.current);
+      }
+
+      function setCoBotPlane(plane) {
+        state.coBotPlane = ["xy", "xz", "yz"].includes(plane) ? plane : "xz";
+        stopCoBotTcpDrag(null, false);
+        resetCoBotVisualArm();
+        document.getElementById("coBotPlaneXYButton").classList.toggle("active", state.coBotPlane === "xy");
+        document.getElementById("coBotPlaneXZButton").classList.toggle("active", state.coBotPlane === "xz");
+        document.getElementById("coBotPlaneYZButton").classList.toggle("active", state.coBotPlane === "yz");
+        renderCoBotArm(state.current);
+      }
+
+      function updateCoBotGainLabel(value) {
+        const numericValue = Number(value);
+        state.coBotGain = Number.isFinite(numericValue) ? numericValue : 1;
+        document.getElementById("coBotGainValue").textContent = `${formatNumber(state.coBotGain, 2)}x`;
+      }
+
+      function resetCoBotVisualArm() {
+        coBotVisualArm = { key: "", points: [], updatedAt: 0 };
+        coBotProjection = {
+          key: "",
+          scale: COBOT_BASE_SCALE,
+          axes: coBotPlaneAxes(),
+          anchorH: 0,
+          anchorV: 0,
+          shoulderX: COBOT_VIEWBOX.width / 2,
+          shoulderY: state.coBotPlane === "xy" ? COBOT_VIEWBOX.height / 2 : 132,
+          updatedAt: 0,
+        };
+      }
+
+      function normalizeCoBotJoint(rawJoint) {
+        if (!rawJoint || typeof rawJoint !== "object") return null;
+        const jointId = Number(rawJoint.joint_id);
+        const valueRad = Number(rawJoint.value_rad);
+        const targetRad = Number(rawJoint.target_rad ?? rawJoint.value_rad);
+        const rangeMin = Number(rawJoint.range_min);
+        const rangeMax = Number(rawJoint.range_max);
+        if (
+          !Number.isFinite(jointId) ||
+          !Number.isFinite(targetRad) ||
+          !Number.isFinite(rangeMin) ||
+          !Number.isFinite(rangeMax)
+        ) {
+          return null;
+        }
+
+        return {
+          joint_id: jointId,
+          name: rawJoint.name || `Joint ${jointId}`,
+          value_rad: Number.isFinite(valueRad) ? valueRad : targetRad,
+          target_rad: targetRad,
+          range_min: rangeMin,
+          range_max: rangeMax,
+        };
+      }
+
+      function coBotJointNameForPoint(pointName) {
+        const side = state.coBotSide;
+        const prefix = side === "right" ? "R_" : "L_";
+        const normalizedName = String(pointName || "").toLowerCase();
+        if (normalizedName.includes("shoulder")) return `${side}/${prefix}Shoulder`;
+        if (normalizedName.includes("upperarm")) return `${side}/${prefix}UpperArm`;
+        if (normalizedName.includes("elbow")) return `${side}/${prefix}Elbow`;
+        if (normalizedName.includes("lowerarm")) return `${side}/${prefix}LowerArm`;
+        if (normalizedName.includes("wrist")) return `${side}/${prefix}Wrist`;
+        if (normalizedName.includes("hand") || normalizedName.includes("gripper_base")) {
+          return `${side}/${prefix}Hand`;
+        }
+        return "";
+      }
+
+      function coBotJointForPoint(point) {
+        const directJoint = normalizeCoBotJoint(point.joint);
+        if (directJoint) return directJoint;
+
+        const jointName = coBotJointNameForPoint(point.name);
+        if (!jointName || !state.current || !Array.isArray(state.current.joints)) return null;
+
+        return normalizeCoBotJoint(
+          state.current.joints.find((joint) => joint.name === jointName)
+        );
+      }
+
+      function currentJointById(jointId) {
+        const joints = state.current && Array.isArray(state.current.joints)
+          ? state.current.joints
+          : [];
+        return joints.find((joint) => Number(joint.joint_id) === Number(jointId)) || null;
+      }
+
+      function coBotPointKey(point, index) {
+        return `${state.coBotSide}:${point.name || point.role || "point"}:${index}`;
+      }
+
+      function isCoBotShoulderPoint(point) {
+        const name = point.name || "";
+        return name.includes("/Shoulder") || name.endsWith("/Shoulder");
+      }
+
+      function stabilizeCoBotArmPoints(points) {
+        const shoulderAnchor = COBOT_SHOULDER_POSITIONS_M[state.coBotSide];
+        if (!shoulderAnchor) return points;
+
+        return points.map((point) => {
+          if (!isCoBotShoulderPoint(point)) return point;
+
+          const distanceFromModelAnchor = Math.hypot(
+            point.position_m[0] - shoulderAnchor[0],
+            point.position_m[1] - shoulderAnchor[1],
+            point.position_m[2] - shoulderAnchor[2],
+          );
+          if (distanceFromModelAnchor > 0.08) return point;
+
+          return { ...point, position_m: shoulderAnchor.slice() };
+        });
+      }
+
+      function smoothCoBotArmPoints(points) {
+        if (!points.length) {
+          resetCoBotVisualArm();
+          return [];
+        }
+
+        const keyedPoints = points.map((point, index) => ({
+          ...point,
+          visualKey: coBotPointKey(point, index),
+        }));
+        const key = `${state.coBotSide}:${keyedPoints.map((point) => point.visualKey).join("|")}`;
+        const now = performance.now();
+        const previousByKey = new Map(
+          coBotVisualArm.points.map((point) => [point.visualKey, point])
+        );
+        const reset = coBotVisualArm.key !== key || !coBotVisualArm.points.length;
+        const elapsedSeconds = reset
+          ? 0
+          : Math.min(Math.max((now - coBotVisualArm.updatedAt) / 1000, 0), 0.25);
+        const response = (coBotDragActive || coBotJointDrag) ? COBOT_ARM_DRAG_RESPONSE : COBOT_ARM_RESPONSE;
+        const alpha = reset ? 1 : 1 - Math.exp(-response * elapsedSeconds);
+        const smoothedPoints = keyedPoints.map((point) => {
+          const previous = previousByKey.get(point.visualKey);
+          if (!previous) return point;
+
+          return {
+            ...point,
+            position_m: point.position_m.map(
+              (value, axis) => previous.position_m[axis] + ((value - previous.position_m[axis]) * alpha)
+            ),
+          };
+        });
+
+        coBotVisualArm = { key, points: smoothedPoints, updatedAt: now };
+        return smoothedPoints;
+      }
+
+      function coBotArmPoints(current) {
+        const arm = current && current.arms && current.arms[state.coBotSide];
+        const rawPoints = arm && Array.isArray(arm.points) ? arm.points : [];
+        const points = rawPoints
+          .map((point) => ({
+            name: point.name || "",
+            role: point.role || "link",
+            position_m: Array.isArray(point.position_m) ? point.position_m.map(Number) : [],
+            joint: coBotJointForPoint(point),
+          }))
+          .filter((point) =>
+            point.position_m.length === 3 && point.position_m.every((value) => Number.isFinite(value))
+          );
+        if (points.length) {
+          return smoothCoBotArmPoints(stabilizeCoBotArmPoints(points));
+        }
+
+        const tcp = current && current.tcp && current.tcp[state.coBotSide];
+        if (!tcp || !Array.isArray(tcp.position_m)) {
+          resetCoBotVisualArm();
+          return [];
+        }
+
+        const tcpPosition = tcp.position_m.map(Number);
+        if (tcpPosition.length !== 3 || !tcpPosition.every((value) => Number.isFinite(value))) {
+          resetCoBotVisualArm();
+          return [];
+        }
+
+        const shoulder = state.coBotSide === "left"
+          ? [-0.068, 0, 0.245]
+          : [0.068, -0.0004, 0.245];
+        const axes = coBotPlaneAxes();
+        const bend = state.coBotSide === "left" ? -0.035 : 0.035;
+        const elbow = shoulder.map((value, index) => value + (tcpPosition[index] - value) * 0.42);
+        const wrist = shoulder.map((value, index) => value + (tcpPosition[index] - value) * 0.74);
+        elbow[axes.horizontal] += bend;
+        wrist[axes.vertical] += Math.abs(bend) * 0.45;
+        const fallbackPoints = [
+          { name: `${state.coBotSide}/Shoulder`, role: "link", position_m: shoulder },
+          { name: `${state.coBotSide}/Elbow`, role: "link", position_m: elbow },
+          { name: `${state.coBotSide}/Wrist`, role: "link", position_m: wrist },
+          { name: tcp.site_name || `${state.coBotSide}/tcp`, role: "tcp", position_m: tcpPosition },
+        ].map((point) => ({ ...point, position_m: point.position_m.slice() }));
+        return smoothCoBotArmPoints(stabilizeCoBotArmPoints(fallbackPoints));
+      }
+
+      function coBotPointLabel(point) {
+        if (point.role === "tcp") return "TCP";
+        const raw = point.name.split("/").pop() || "Joint";
+        return raw
+          .replace("_Link", "")
+          .replace("gripper_base", "Grip")
+          .replace("UpperArm", "Upper")
+          .replace("LowerArm", "Lower");
+      }
+
+      function coBotShoulderScreen() {
+        if (state.coBotPlane === "xy") {
+          return { x: COBOT_VIEWBOX.width / 2, y: COBOT_VIEWBOX.height / 2 };
+        }
+        return { x: COBOT_VIEWBOX.width / 2, y: 132 };
+      }
+
+      function coBotAnchorCoordinate(coordinates) {
+        return coordinates.find((item) => isCoBotShoulderPoint(item.point)) || coordinates[0];
+      }
+
+      function coBotScaleForCoordinates(coordinates, anchor, shoulderScreen) {
+        let scaleLimit = COBOT_BASE_SCALE;
+        coordinates.forEach((item) => {
+          const deltaH = item.h - anchor.h;
+          const deltaV = item.v - anchor.v;
+          if (Math.abs(deltaH) > 1e-6) {
+            const availableH = deltaH > 0
+              ? COBOT_VIEWBOX.width - COBOT_VIEWBOX.padding - shoulderScreen.x
+              : shoulderScreen.x - COBOT_VIEWBOX.padding;
+            scaleLimit = Math.min(scaleLimit, (availableH * 0.92) / Math.abs(deltaH));
+          }
+          if (Math.abs(deltaV) > 1e-6) {
+            const availableV = deltaV > 0
+              ? shoulderScreen.y - COBOT_VIEWBOX.padding
+              : COBOT_VIEWBOX.height - COBOT_VIEWBOX.padding - shoulderScreen.y;
+            scaleLimit = Math.min(scaleLimit, (availableV * 0.92) / Math.abs(deltaV));
+          }
+        });
+        return Math.max(Math.min(COBOT_BASE_SCALE, scaleLimit), COBOT_MIN_SCALE);
+      }
+
+      function smoothCoBotProjection(targetProjection) {
+        const now = performance.now();
+        const reset = coBotProjection.key !== targetProjection.key || !coBotProjection.updatedAt;
+        const elapsedSeconds = reset
+          ? 0
+          : Math.min(Math.max((now - coBotProjection.updatedAt) / 1000, 0), 0.25);
+        const alpha = reset ? 1 : 1 - Math.exp(-COBOT_VIEW_RESPONSE * elapsedSeconds);
+        coBotProjection = {
+          ...targetProjection,
+          scale: coBotProjection.scale + ((targetProjection.scale - coBotProjection.scale) * alpha),
+          updatedAt: now,
+        };
+        return coBotProjection;
+      }
+
+      function projectCoBotPoints(points) {
+        const axes = coBotPlaneAxes();
+        if (!points.length) {
+          resetCoBotVisualArm();
+          return [];
+        }
+
+        const coordinates = points.map((point) => ({
+          point,
+          h: point.position_m[axes.horizontal],
+          v: point.position_m[axes.vertical],
+        }));
+        const anchor = coBotAnchorCoordinate(coordinates);
+        const shoulderScreen = coBotShoulderScreen();
+        const targetProjection = {
+          key: `${state.coBotSide}:${state.coBotPlane}`,
+          scale: coBotScaleForCoordinates(coordinates, anchor, shoulderScreen),
+          axes,
+          anchorH: anchor.h,
+          anchorV: anchor.v,
+          shoulderX: shoulderScreen.x,
+          shoulderY: shoulderScreen.y,
+        };
+        const projection = smoothCoBotProjection(targetProjection);
+
+        return coordinates.map((item) => ({
+          ...item.point,
+          x: projection.shoulderX + ((item.h - projection.anchorH) * projection.scale),
+          y: projection.shoulderY - ((item.v - projection.anchorV) * projection.scale),
+        }));
+      }
+
+      function renderCoBotArm(current) {
+        const points = projectCoBotPoints(coBotArmPoints(current));
+        const linePoints = points.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
+        document.getElementById("coBotArmHalo").setAttribute("points", linePoints);
+        document.getElementById("coBotArmLine").setAttribute("points", linePoints);
+
+        const nodesEl = document.getElementById("coBotNodes");
+        if (!points.length) {
+          nodesEl.innerHTML = "";
+          return;
+        }
+
+        nodesEl.innerHTML = points.map((point) => {
+          const label = escapeHtml(coBotPointLabel(point));
+          if (point.role === "tcp") {
+            const draggingClass = coBotDragActive ? " dragging" : "";
+            return `
+              <g>
+                <circle
+                  class="cobot-tcp-handle${draggingClass}"
+                  cx="${point.x.toFixed(1)}"
+                  cy="${point.y.toFixed(1)}"
+                  r="18"
+                  onpointerdown="startCoBotTcpDrag(event)"
+                ></circle>
+                <text class="cobot-node-label" x="${point.x.toFixed(1)}" y="${(point.y - 28).toFixed(1)}">${label}</text>
+              </g>
+            `;
+          }
+
+          const joint = point.joint;
+          const jointEnabled = state.coBotJointMode && joint;
+          const draggingClass = coBotJointDrag && joint && coBotJointDrag.jointId === joint.joint_id
+            ? " dragging"
+            : "";
+          const handleClass = jointEnabled ? ` cobot-joint-handle${draggingClass}` : "";
+          const pointerHandler = jointEnabled
+            ? ` onpointerdown="startCoBotJointDrag(event, ${joint.joint_id})"`
+            : "";
+          const title = jointEnabled ? `<title>${escapeHtml(joint.name)}</title>` : "";
+          return `
+            <g>
+              <circle
+                class="cobot-node-marker${handleClass}"
+                cx="${point.x.toFixed(1)}"
+                cy="${point.y.toFixed(1)}"
+                r="${jointEnabled ? 11 : 7}"
+                ${pointerHandler}
+              >${title}</circle>
+              <text class="cobot-node-label" x="${point.x.toFixed(1)}" y="${(point.y + 24).toFixed(1)}">${label}</text>
+            </g>
+          `;
+        }).join("");
+      }
+
+      function renderCoBotReadout(current) {
+        const tcp = current && current.tcp && current.tcp[state.coBotSide];
+        if (!tcp || !Array.isArray(tcp.position_m)) {
+          document.getElementById("coBotStatus").textContent = "Waiting";
+          document.getElementById("coBotX").textContent = "-";
+          document.getElementById("coBotY").textContent = "-";
+          document.getElementById("coBotZ").textContent = "-";
+          return;
+        }
+
+        const position = tcp.position_m.map((value) => {
+          const numericValue = Number(value);
+          return numericValue;
+        });
+        document.getElementById("coBotStatus").textContent =
+          (coBotDragActive || coBotJointDrag) ? "Moving" : "Live";
+        document.getElementById("coBotX").textContent = `${formatNumber(position[0], 4)} m`;
+        document.getElementById("coBotY").textContent = `${formatNumber(position[1], 4)} m`;
+        document.getElementById("coBotZ").textContent = `${formatNumber(position[2], 4)} m`;
+      }
+
+      function renderCoBotDelta(delta = [0, 0, 0]) {
+        document.getElementById("coBotDelta").textContent =
+          `Delta X ${formatNumber(delta[0], 3)} m, ` +
+          `Y ${formatNumber(delta[1], 3)} m, ` +
+          `Z ${formatNumber(delta[2], 3)} m`;
+      }
+
+      function clampCoBotDelta(delta) {
+        const magnitude = Math.hypot(delta[0], delta[1], delta[2]);
+        if (magnitude <= COBOT_MAX_DELTA_M || magnitude <= 1e-9) return delta;
+        const scale = COBOT_MAX_DELTA_M / magnitude;
+        return delta.map((value) => value * scale);
+      }
+
+      function coBotDeltaFromPixels(dx, dy) {
+        const scale = coBotProjection && coBotProjection.scale > 0
+          ? coBotProjection.scale
+          : COBOT_BASE_SCALE;
+        const axes = coBotProjection ? coBotProjection.axes : coBotPlaneAxes();
+        const delta = [0, 0, 0];
+        delta[axes.horizontal] = (dx / scale) * state.coBotGain;
+        delta[axes.vertical] = (-dy / scale) * state.coBotGain;
+        return clampCoBotDelta(delta);
+      }
+
+      function queueCoBotMove(delta) {
+        const magnitude = Math.hypot(delta[0], delta[1], delta[2]);
+        if (magnitude < 1e-5) return;
+
+        const existing = pendingCoBotCommand && pendingCoBotCommand.side === state.coBotSide
+          ? pendingCoBotCommand.delta_m
+          : [0, 0, 0];
+        const combined = clampCoBotDelta([
+          existing[0] + delta[0],
+          existing[1] + delta[1],
+          existing[2] + delta[2],
+        ]);
+        pendingCoBotCommand = {
+          command: "move_tcp",
+          side: state.coBotSide,
+          delta_m: combined,
+        };
+        renderCoBotDelta(coBotDragActive ? coBotPreviewDelta : combined);
+        drainCoBotCommandQueue();
+      }
+
+      async function drainCoBotCommandQueue() {
+        if (coBotCommandInFlight || pendingCoBotCommand === null) return;
+
+        const command = pendingCoBotCommand;
+        pendingCoBotCommand = null;
+        coBotCommandInFlight = true;
+        try {
+          await sendCommand(command);
+        } finally {
+          coBotCommandInFlight = false;
+          if (pendingCoBotCommand !== null) drainCoBotCommandQueue();
+        }
+      }
+
+      function coBotJointValueFromPointer(event) {
+        if (!coBotJointDrag) return null;
+        const dx = event.clientX - coBotJointDrag.startX;
+        const dy = event.clientY - coBotJointDrag.startY;
+        const dominantDelta = Math.abs(dx) >= Math.abs(dy) ? dx : -dy;
+        return clampNumber(
+          coBotJointDrag.startValue + (dominantDelta * COBOT_JOINT_DRAG_RAD_PER_PX * state.coBotGain),
+          coBotJointDrag.rangeMin,
+          coBotJointDrag.rangeMax,
+        );
+      }
+
+      function renderCoBotJointDelta(jointName, valueRad) {
+        document.getElementById("coBotDelta").textContent =
+          `Joint ${jointName} ${formatNumber(valueRad, 3)} rad`;
+      }
+
+      function startCoBotJointDrag(event, jointId) {
+        if (state.controlMode !== "cobot" || !state.coBotJointMode) return;
+        const joint = currentJointById(jointId);
+        if (!joint) return;
+
+        const controlRange = jointControlRange(joint);
+        const startValue = jointControlValue(joint, joint.target_rad ?? joint.value_rad);
+        if (
+          !Number.isFinite(startValue) ||
+          !Number.isFinite(controlRange.min) ||
+          !Number.isFinite(controlRange.max)
+        ) {
+          return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        stopCoBotTcpDrag(null, false);
+        coBotJointDrag = {
+          jointId: Number(jointId),
+          jointName: joint.name || `Joint ${jointId}`,
+          startX: event.clientX,
+          startY: event.clientY,
+          startValue,
+          rangeMin: controlRange.min,
+          rangeMax: controlRange.max,
+          lastValue: startValue,
+        };
+        activeSliderId = Number(jointId);
+        document.getElementById("coBotSvg").setPointerCapture(event.pointerId);
+        event.currentTarget.classList.add("dragging");
+        renderCoBotJointDelta(coBotJointDrag.jointName, startValue);
+        renderCoBotArm(state.current);
+        renderCoBotReadout(state.current);
+      }
+
+      function moveCoBotJointDrag(event) {
+        if (!coBotJointDrag) return;
+        event.preventDefault();
+        const valueRad = coBotJointValueFromPointer(event);
+        if (!Number.isFinite(valueRad)) return;
+        coBotJointDrag.lastValue = valueRad;
+        queueJointCommand(coBotJointDrag.jointId, valueRad);
+        renderCoBotJointDelta(coBotJointDrag.jointName, valueRad);
+      }
+
+      function stopCoBotJointDrag(event = null, render = true) {
+        if (!coBotJointDrag) return;
+        if (event && event.pointerId !== undefined) {
+          try {
+            document.getElementById("coBotSvg").releasePointerCapture(event.pointerId);
+          } catch (_error) {
+            // The browser may have already released capture on cancel.
+          }
+        }
+
+        const drag = coBotJointDrag;
+        coBotJointDrag = null;
+        activeSliderId = null;
+        if (Number.isFinite(drag.lastValue)) {
+          queueJointCommand(drag.jointId, drag.lastValue, true);
+        }
+        renderCoBotDelta();
+        if (render) {
+          renderCoBotArm(state.current);
+          renderCoBotReadout(state.current);
+        }
+      }
+
+      function startCoBotTcpDrag(event) {
+        if (state.controlMode !== "cobot") return;
+        stopCoBotJointDrag(null, false);
+        event.preventDefault();
+        coBotDragActive = true;
+        coBotPreviewDelta = [0, 0, 0];
+        coBotLastPointer = { x: event.clientX, y: event.clientY };
+        document.getElementById("coBotSvg").setPointerCapture(event.pointerId);
+        event.currentTarget.classList.add("dragging");
+        renderCoBotArm(state.current);
+        renderCoBotReadout(state.current);
+      }
+
+      function moveCoBotTcpDrag(event) {
+        if (coBotJointDrag) {
+          moveCoBotJointDrag(event);
+          return;
+        }
+        if (!coBotDragActive || !coBotLastPointer) return;
+        event.preventDefault();
+        const dx = event.clientX - coBotLastPointer.x;
+        const dy = event.clientY - coBotLastPointer.y;
+        if (Math.hypot(dx, dy) < 1) return;
+
+        const delta = coBotDeltaFromPixels(dx, dy);
+        coBotLastPointer = { x: event.clientX, y: event.clientY };
+        coBotPreviewDelta = [
+          coBotPreviewDelta[0] + delta[0],
+          coBotPreviewDelta[1] + delta[1],
+          coBotPreviewDelta[2] + delta[2],
+        ];
+        renderCoBotArm(state.current);
+        renderCoBotReadout(state.current);
+        renderCoBotDelta(coBotPreviewDelta);
+        queueCoBotMove(delta);
+      }
+
+      function stopCoBotTcpDrag(event = null, render = true) {
+        if (coBotJointDrag) {
+          stopCoBotJointDrag(event, render);
+          return;
+        }
+        if (!coBotDragActive && coBotLastPointer === null) return;
+        if (event && event.pointerId !== undefined) {
+          try {
+            document.getElementById("coBotSvg").releasePointerCapture(event.pointerId);
+          } catch (_error) {
+            // The browser may have already released capture on cancel.
+          }
+        }
+        const handle = document.querySelector(".cobot-tcp-handle");
+        if (handle) handle.classList.remove("dragging");
+        coBotDragActive = false;
+        coBotLastPointer = null;
+        coBotPreviewDelta = [0, 0, 0];
+        renderCoBotDelta();
+        if (render) {
+          renderCoBotArm(state.current);
+          renderCoBotReadout(state.current);
+        }
       }
 
       function loadSavedPositions() {
@@ -973,11 +2409,12 @@
         const statusEl = document.getElementById("playbackStatus");
         const playback = current && current.playback;
         if (playback && playback.active) {
+          const action = playback.loop ? "Looping" : "Playing";
           statusEl.textContent =
-            `Playing ${playback.index}/${playback.count} at ${formatNumber(playback.speed_rad_per_sec, 1)} rad/s`;
+            `${action} ${playback.index}/${playback.count} at ${formatNumber(playback.speed_rad_per_sec, 1)} rad/s`;
           return;
         }
-        statusEl.textContent = "Ready";
+        statusEl.textContent = state.playbackLoop ? "Ready - Loop on" : "Ready";
       }
 
       async function sendCommand(payload) {
@@ -1077,6 +2514,32 @@
         renderSavedPositions();
       }
 
+      function renderPlaybackLoopButton() {
+        const loopButton = document.getElementById("loopPlaybackButton");
+        loopButton.classList.toggle("active", state.playbackLoop);
+        loopButton.setAttribute("aria-pressed", String(state.playbackLoop));
+        renderPlaybackStatus(state.current);
+      }
+
+      function sendPlaybackLoopCommand(loop) {
+        sendCommand({
+          command: "set_playback_loop",
+          loop,
+        });
+      }
+
+      function togglePlaybackLoop() {
+        state.playbackLoop = !state.playbackLoop;
+        const playbackActive = state.current && state.current.playback && state.current.playback.active;
+        if (playbackActive) {
+          state.current.playback.loop = state.playbackLoop;
+        }
+        renderPlaybackLoopButton();
+        if (playbackActive) {
+          sendPlaybackLoopCommand(state.playbackLoop);
+        }
+      }
+
       async function playSavedPositions() {
         if (!state.savedPositions.length) return;
         pendingJointCommand = null;
@@ -1084,6 +2547,7 @@
           command: "play_sequence",
           positions: state.savedPositions.map(savedPositionPayload),
           speed_rad_per_sec: currentPlaybackSpeed(),
+          loop: state.playbackLoop,
         });
       }
 
@@ -1124,6 +2588,10 @@
         document.getElementById("tableWrap").innerHTML = `<div class="message">${message}</div>`;
         document.getElementById("rangeList").innerHTML = `<div class="message">${message}</div>`;
         renderTcpReadout(null);
+        renderTcpGripper(null);
+        renderCoBotReadout(null);
+        renderCoBotArm(null);
+        renderCoBotGripper(null);
       }
 
       function renderSummary(current) {
@@ -1132,12 +2600,19 @@
         document.getElementById("detailNote").textContent = selected.name;
         renderPlaybackStatus(current);
         renderTcpReadout(current);
+        renderTcpGripper(current);
+        renderCoBotReadout(current);
+        renderCoBotGripper(current);
+        if (state.controlMode === "cobot") {
+          renderCoBotArm(current);
+        }
       }
 
       function renderRangeList(current) {
         const rows = current.joints.map((joint) => {
-          const targetRad = joint.target_rad ?? joint.value_rad;
-          const targetDeg = joint.target_deg ?? joint.value_deg;
+          const controlRange = jointControlRange(joint);
+          const targetRad = jointControlValue(joint, joint.target_rad ?? joint.value_rad);
+          const targetDeg = targetRad * 57.295779513;
           return `
             <div class="range-row ${joint.selected ? "selected" : ""}">
               <div class="range-name">${joint.index.toString().padStart(2, "0")}. ${joint.name}</div>
@@ -1146,8 +2621,8 @@
                 class="joint-slider"
                 data-joint-id="${joint.joint_id}"
                 type="range"
-                min="${joint.range_min}"
-                max="${joint.range_max}"
+                min="${controlRange.min}"
+                max="${controlRange.max}"
                 step="0.001"
                 value="${targetRad}"
                 onpointerdown="activeSliderId = ${joint.joint_id}"
@@ -1165,7 +2640,12 @@
 
       function handleSliderInput(jointId, value) {
         activeSliderId = jointId;
-        const valueRad = Number(value);
+        const joint = currentJointById(jointId);
+        const valueRad = joint ? jointControlValue(joint, value) : Number(value);
+        const slider = document.querySelector(`.joint-slider[data-joint-id="${jointId}"]`);
+        if (slider && Number(slider.value) !== valueRad) {
+          slider.value = String(valueRad);
+        }
         const radEl = document.getElementById(`jointRad-${jointId}`);
         const degEl = document.getElementById(`jointDeg-${jointId}`);
         if (radEl) radEl.textContent = `${formatNumber(valueRad, 3)} rad`;
@@ -1179,11 +2659,15 @@
       }
 
       function queueJointCommand(jointId, valueRad, immediate = false) {
+        const joint = currentJointById(jointId);
+        const commandValue = joint ? jointControlValue(joint, valueRad) : Number(valueRad);
+        if (!Number.isFinite(commandValue)) return;
+
         pendingJointCommand = {
           command: "set_joint",
           command_id: `${Date.now()}-${jointId}-${commandSequence += 1}`,
           joint_id: jointId,
-          value_rad: valueRad,
+          value_rad: commandValue,
         };
 
         if (immediate) {
@@ -1400,15 +2884,27 @@
       }
 
       updatePlaybackSpeedLabel(currentPlaybackSpeed());
-      updateTcpStepLabel(currentTcpStep());
+      renderPlaybackLoopButton();
+      renderTcpAxisLocks();
+      configureTcpSpeedSlider();
+      setTcpJogMode("linear");
+      setTcpFrame("world");
+      updateCoBotGainLabel(state.coBotGain);
+      setCoBotPlane("xz");
+      renderCoBotJointMode();
       setControlMode("joint");
       setTcpSide("left");
+      setCoBotSide("left");
       renderSavedPositions();
       refresh();
       setInterval(refresh, 100);
       setInterval(drainCommandQueue, COMMAND_THROTTLE_MS);
       setInterval(sendTcpMotionIfActive, TCP_COMMAND_MS);
       setInterval(drainTcpCommandQueue, TCP_COMMAND_MS);
+      setInterval(drainCoBotCommandQueue, COBOT_COMMAND_MS);
+      window.addEventListener("wheel", handleBrandbarWheel, { passive: true });
+      window.addEventListener("scroll", scheduleBrandbarVisibilityUpdate, { passive: true });
+      updateBrandbarVisibility();
     </script>
   </body>
 </html>

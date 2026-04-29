@@ -48,10 +48,39 @@ MIN_PLAYBACK_SPEED = 0.05
 MAX_PLAYBACK_SPEED = 8.0
 MAX_TCP_DELTA_M = 0.03
 MAX_TCP_SPEED_MPS = 0.08
+MAX_TCP_ANGULAR_SPEED_RAD_S = 1.2
 MAX_TCP_JOINT_SPEED_RAD_S = 6.0
+MAX_TCP_TARGET_JOINT_STEP_RAD = 0.08
 TCP_CONTROL_TIMEOUT_S = 0.25
 TCP_DEADBAND_MPS = 1e-4
+TCP_ANGULAR_DEADBAND_RAD_S = 1e-4
 TCP_DAMPING = 1e-6
+TCP_LINEAR_WEIGHT = 1.0
+TCP_ORIENTATION_HOLD_WEIGHT = 0.25
+TCP_REORIENT_POSITION_HOLD_WEIGHT = 1.0
+TCP_REORIENT_ANGULAR_WEIGHT = 0.35
+ARM_LINK_BODY_NAMES = {
+    "left": (
+        "left/Shoulder_Link",
+        "left/UpperArm_Link",
+        "left/Elbow_Link",
+        "left/LowerArm_Link",
+        "left/Hand_Link",
+        "left/gripper_base",
+    ),
+    "right": (
+        "right/Shoulder_Link",
+        "right/UpperArm_Link",
+        "right/Elbow_Link",
+        "right/LowerArm_Link",
+        "right/Hand_Link",
+        "right/gripper_base",
+    ),
+}
+DASHBOARD_HAND_JOINT_LIMITS_RAD = {
+    "left/L_Hand": (0.0, float(np.deg2rad(50.0))),
+    "right/R_Hand": (float(np.deg2rad(-50.0)), 0.0),
+}
 
 
 def start_dashboard_server(
@@ -129,11 +158,14 @@ class JointTeleop:
         self.tcp_joint_cache = self.build_tcp_joint_cache()
         self.tcp_velocity_side: str | None = None
         self.tcp_velocity_mps = np.zeros(3, dtype=float)
+        self.tcp_angular_velocity_rad_s = np.zeros(3, dtype=float)
         self.tcp_velocity_frame = "world"
+        self.tcp_motion_mode = "linear"
         self.tcp_velocity_expires_at = 0.0
         self.playback_waypoints: list[np.ndarray] = []
         self.playback_index = 0
         self.playback_speed = DEFAULT_PLAYBACK_SPEED
+        self.playback_loop = False
         self.playback_active = False
         self.sync_actuator_controls()
         mujoco.mj_forward(self.model, self.data)
@@ -222,6 +254,14 @@ class JointTeleop:
     def clamp_joint_target(self, joint_id: int, value_rad: float) -> float:
         lo, hi = self.actuator_ctrl_range(joint_id)
         return float(np.clip(value_rad, lo, hi))
+
+    def clamp_dashboard_joint_target(self, joint_id: int, value_rad: float) -> float:
+        joint_name = self.joint_name(joint_id)
+        limited_range = DASHBOARD_HAND_JOINT_LIMITS_RAD.get(joint_name)
+        if limited_range is not None:
+            lo, hi = limited_range
+            value_rad = float(np.clip(value_rad, lo, hi))
+        return self.clamp_joint_target(joint_id, value_rad)
 
     def sync_actuator_controls(self) -> None:
         for joint_id, actuator_id in self.joint_actuator_ids.items():
@@ -315,6 +355,7 @@ class JointTeleop:
             )
 
         selected_joint = joints[self.selected_joint_index]
+        tcp_snapshot = self.build_tcp_snapshot()
         return {
             "available": True,
             "timestamp": time.time(),
@@ -327,8 +368,10 @@ class JointTeleop:
                 "index": self.playback_index + 1 if self.playback_active else 0,
                 "count": len(self.playback_waypoints),
                 "speed_rad_per_sec": self.playback_speed,
+                "loop": self.playback_loop,
             },
-            "tcp": self.build_tcp_snapshot(),
+            "tcp": tcp_snapshot,
+            "arms": self.build_arm_snapshot(tcp_snapshot),
             "joint_count": len(joints),
             "selected_joint": selected_joint,
             "joints": joints,
@@ -344,6 +387,55 @@ class JointTeleop:
             }
             for side, pose in poses.items()
         }
+
+    def build_arm_snapshot(self, tcp_snapshot: dict[str, dict]) -> dict:
+        arms = {}
+        for side, body_names in ARM_LINK_BODY_NAMES.items():
+            points = []
+            side_joint_names = joint_names_for_side(side)
+            for body_index, body_name in enumerate(body_names):
+                body_id = mujoco.mj_name2id(
+                    self.model,
+                    mujoco.mjtObj.mjOBJ_BODY,
+                    body_name,
+                )
+                if body_id == -1:
+                    continue
+
+                point = {
+                    "name": body_name,
+                    "role": "link",
+                    "position_m": self.data.xpos[body_id].tolist(),
+                }
+                if body_index < len(side_joint_names):
+                    joint_name = side_joint_names[body_index]
+                    joint_id = joint_id_for_name(self.model, joint_name)
+                    qpos_address = self.joint_qpos_address(joint_id)
+                    range_min, range_max = self.actuator_ctrl_range(joint_id)
+                    point["joint"] = {
+                        "joint_id": int(joint_id),
+                        "name": joint_name,
+                        "value_rad": float(self.data.qpos[qpos_address]),
+                        "target_rad": float(self.target_qpos[qpos_address]),
+                        "range_min": range_min,
+                        "range_max": range_max,
+                    }
+
+                points.append(point)
+
+            tcp = tcp_snapshot.get(side, {})
+            tcp_position = tcp.get("position_m")
+            if isinstance(tcp_position, list) and len(tcp_position) == 3:
+                points.append(
+                    {
+                        "name": tcp.get("site_name", f"{side}/tcp"),
+                        "role": "tcp",
+                        "position_m": tcp_position,
+                    }
+                )
+
+            arms[side] = {"points": points}
+        return arms
 
     def export_snapshot(self, event: str, append_history: bool = True) -> None:
         snapshot = self.build_snapshot(event)
@@ -399,10 +491,14 @@ class JointTeleop:
             self.stop_playback("dashboard_stop")
         elif command_type == "set_playback_speed":
             self.set_playback_speed(command)
+        elif command_type == "set_playback_loop":
+            self.set_playback_loop(command)
         elif command_type == "move_tcp":
             self.apply_tcp_delta_command(command)
         elif command_type == "set_tcp_velocity":
             self.apply_tcp_velocity_command(command)
+        elif command_type == "set_tcp_jog":
+            self.apply_tcp_jog_command(command)
 
     def apply_dashboard_joint_command(self, command: dict) -> None:
         try:
@@ -418,12 +514,16 @@ class JointTeleop:
         self.stop_tcp_velocity_control()
         self.selected_joint_index = self.editable_joints.index(joint_id)
         qpos_address = self.joint_qpos_address(joint_id)
-        self.target_qpos[qpos_address] = self.clamp_joint_target(joint_id, value_rad)
+        self.target_qpos[qpos_address] = self.clamp_dashboard_joint_target(
+            joint_id,
+            value_rad,
+        )
         self.export_snapshot("dashboard_target", append_history=False)
 
     def stop_tcp_velocity_control(self) -> None:
         self.tcp_velocity_side = None
         self.tcp_velocity_mps[:] = 0.0
+        self.tcp_angular_velocity_rad_s[:] = 0.0
         self.tcp_velocity_expires_at = 0.0
 
     def apply_tcp_delta_command(self, command: dict) -> None:
@@ -464,39 +564,78 @@ class JointTeleop:
         if not result.success and result.error_norm > 0.02:
             return
 
+        solved_qpos = self.target_qpos.copy()
         for joint_name in joint_names_for_side(side):
             joint_id = joint_id_for_name(self.model, joint_name)
             qpos_address = self.joint_qpos_address(joint_id)
-            self.target_qpos[qpos_address] = self.clamp_joint_target(
+            solved_qpos[qpos_address] = self.clamp_joint_target(
                 joint_id,
                 float(ik_data.qpos[qpos_address]),
             )
 
+        target_delta = self.editable_qpos_delta(solved_qpos, self.target_qpos)
+        max_target_delta = float(np.max(np.abs(target_delta)))
+        if max_target_delta > MAX_TCP_TARGET_JOINT_STEP_RAD:
+            solved_qpos = self.target_qpos + (
+                target_delta * (MAX_TCP_TARGET_JOINT_STEP_RAD / max_target_delta)
+            )
+        self.target_qpos[:] = solved_qpos
+
         self.export_snapshot("tcp_target", append_history=False)
 
     def apply_tcp_velocity_command(self, command: dict) -> None:
+        self.apply_tcp_jog_command(
+            {
+                "side": command.get("side"),
+                "mode": "linear",
+                "frame": command.get("frame", "world"),
+                "linear_velocity_mps": command.get("velocity_mps"),
+                "angular_velocity_rad_s": [0.0, 0.0, 0.0],
+            }
+        )
+
+    def apply_tcp_jog_command(self, command: dict) -> None:
         try:
             side = str(command["side"]).lower()
-            velocity_mps = np.asarray(command["velocity_mps"], dtype=float)
+            mode = str(command.get("mode", "linear")).lower()
             frame = str(command.get("frame", "world")).lower()
+            linear_velocity_mps = np.asarray(
+                command.get("linear_velocity_mps", [0.0, 0.0, 0.0]),
+                dtype=float,
+            )
+            angular_velocity_rad_s = np.asarray(
+                command.get("angular_velocity_rad_s", [0.0, 0.0, 0.0]),
+                dtype=float,
+            )
         except (KeyError, TypeError, ValueError):
             return
 
-        if side not in TCP_SITE_NAMES or velocity_mps.shape != (3,):
+        if side not in TCP_SITE_NAMES:
+            return
+        if mode not in ("linear", "reorient"):
             return
         if frame not in ("world", "tool"):
             return
+        if linear_velocity_mps.shape != (3,) or angular_velocity_rad_s.shape != (3,):
+            return
 
-        speed = float(np.linalg.norm(velocity_mps))
-        if speed <= TCP_DEADBAND_MPS:
+        linear_speed = float(np.linalg.norm(linear_velocity_mps))
+        angular_speed = float(np.linalg.norm(angular_velocity_rad_s))
+        if linear_speed <= TCP_DEADBAND_MPS and angular_speed <= TCP_ANGULAR_DEADBAND_RAD_S:
             self.stop_tcp_velocity_control()
             return
-        if speed > MAX_TCP_SPEED_MPS:
-            velocity_mps = velocity_mps * (MAX_TCP_SPEED_MPS / speed)
+        if linear_speed > MAX_TCP_SPEED_MPS:
+            linear_velocity_mps = linear_velocity_mps * (MAX_TCP_SPEED_MPS / linear_speed)
+        if angular_speed > MAX_TCP_ANGULAR_SPEED_RAD_S:
+            angular_velocity_rad_s = (
+                angular_velocity_rad_s * (MAX_TCP_ANGULAR_SPEED_RAD_S / angular_speed)
+            )
 
         self.stop_playback(export=False)
         self.tcp_velocity_side = side
-        self.tcp_velocity_mps[:] = velocity_mps
+        self.tcp_motion_mode = mode
+        self.tcp_velocity_mps[:] = linear_velocity_mps
+        self.tcp_angular_velocity_rad_s[:] = angular_velocity_rad_s
         self.tcp_velocity_frame = frame
         self.tcp_velocity_expires_at = time.monotonic() + TCP_CONTROL_TIMEOUT_S
 
@@ -512,29 +651,62 @@ class JointTeleop:
         self.ik_data.qvel[:] = 0.0
         mujoco.mj_forward(self.model, self.ik_data)
 
-        velocity_world = self.tcp_velocity_mps.copy()
+        pose = tcp_poses(self.model, self.ik_data)[side]
+        linear_velocity_world = self.tcp_velocity_mps.copy()
+        angular_velocity_world = self.tcp_angular_velocity_rad_s.copy()
         if self.tcp_velocity_frame == "tool":
-            pose = tcp_poses(self.model, self.ik_data)[side]
-            velocity_world = pose.rotation_matrix @ velocity_world
+            linear_velocity_world = pose.rotation_matrix @ linear_velocity_world
+            angular_velocity_world = pose.rotation_matrix @ angular_velocity_world
 
-        speed = float(np.linalg.norm(velocity_world))
-        if speed <= TCP_DEADBAND_MPS:
+        linear_speed = float(np.linalg.norm(linear_velocity_world))
+        angular_speed = float(np.linalg.norm(angular_velocity_world))
+        if linear_speed <= TCP_DEADBAND_MPS and angular_speed <= TCP_ANGULAR_DEADBAND_RAD_S:
             return False
-        if speed > MAX_TCP_SPEED_MPS:
-            velocity_world *= MAX_TCP_SPEED_MPS / speed
+        if linear_speed > MAX_TCP_SPEED_MPS:
+            linear_velocity_world *= MAX_TCP_SPEED_MPS / linear_speed
+        if angular_speed > MAX_TCP_ANGULAR_SPEED_RAD_S:
+            angular_velocity_world *= MAX_TCP_ANGULAR_SPEED_RAD_S / angular_speed
 
-        jacp, _jacr = tcp_jacobian(self.model, self.ik_data, side)
+        jacp, jacr = tcp_jacobian(self.model, self.ik_data, side)
         joint_cache = self.tcp_joint_cache[side]
         dof_addresses = [dof_address for _joint_id, dof_address, _qpos_address in joint_cache]
         qpos_addresses = [
             qpos_address for _joint_id, _dof_address, qpos_address in joint_cache
         ]
         joint_ids = [joint_id for joint_id, _dof_address, _qpos_address in joint_cache]
-        jacobian = jacp[:, dof_addresses]
 
-        lhs = jacobian @ jacobian.T + TCP_DAMPING * np.eye(3)
+        jacp_side = jacp[:, dof_addresses]
+        jacr_side = jacr[:, dof_addresses]
+        if self.tcp_motion_mode == "reorient":
+            jacobian = np.vstack(
+                (
+                    TCP_REORIENT_POSITION_HOLD_WEIGHT * jacp_side,
+                    TCP_REORIENT_ANGULAR_WEIGHT * jacr_side,
+                )
+            )
+            target_velocity = np.concatenate(
+                (
+                    np.zeros(3, dtype=float),
+                    TCP_REORIENT_ANGULAR_WEIGHT * angular_velocity_world,
+                )
+            )
+        else:
+            jacobian = np.vstack(
+                (
+                    TCP_LINEAR_WEIGHT * jacp_side,
+                    TCP_ORIENTATION_HOLD_WEIGHT * jacr_side,
+                )
+            )
+            target_velocity = np.concatenate(
+                (
+                    TCP_LINEAR_WEIGHT * linear_velocity_world,
+                    np.zeros(3, dtype=float),
+                )
+            )
+
+        lhs = jacobian @ jacobian.T + TCP_DAMPING * np.eye(jacobian.shape[0])
         try:
-            qvel = jacobian.T @ np.linalg.solve(lhs, velocity_world)
+            qvel = jacobian.T @ np.linalg.solve(lhs, target_velocity)
         except np.linalg.LinAlgError:
             return False
 
@@ -575,7 +747,7 @@ class JointTeleop:
                 continue
 
             qpos_address = self.joint_qpos_address(joint_id)
-            waypoint[qpos_address] = self.clamp_joint_target(joint_id, value_rad)
+            waypoint[qpos_address] = self.clamp_dashboard_joint_target(joint_id, value_rad)
             valid_joint_count += 1
 
         if valid_joint_count == 0:
@@ -609,10 +781,12 @@ class JointTeleop:
         self.playback_speed = float(
             np.clip(requested_speed, MIN_PLAYBACK_SPEED, MAX_PLAYBACK_SPEED)
         )
+        self.playback_loop = bool(command.get("loop", False))
         self.playback_active = True
         print(
             f"[playback] {len(waypoints)} saved positions at "
             f"{self.playback_speed:.2f} rad/s"
+            f"{' looped' if self.playback_loop else ''}"
         )
         self.export_snapshot("playback_start")
 
@@ -627,11 +801,16 @@ class JointTeleop:
         )
         self.export_snapshot("playback_speed", append_history=False)
 
+    def set_playback_loop(self, command: dict) -> None:
+        self.playback_loop = bool(command.get("loop", False))
+        self.export_snapshot("playback_loop_mode", append_history=False)
+
     def stop_playback(self, event: str = "playback_stop", export: bool = True) -> None:
         was_active = self.playback_active
         self.playback_active = False
         self.playback_waypoints = []
         self.playback_index = 0
+        self.playback_loop = False
         if was_active and export:
             print("[playback] stopped")
             self.export_snapshot(event)
@@ -641,7 +820,11 @@ class JointTeleop:
             return False
 
         if self.playback_index >= len(self.playback_waypoints):
-            self.stop_playback("playback_complete")
+            if self.playback_loop and self.playback_waypoints:
+                self.playback_index = 0
+                self.export_snapshot("playback_loop")
+            else:
+                self.stop_playback("playback_complete")
             return True
 
         waypoint = self.playback_waypoints[self.playback_index]
@@ -665,7 +848,11 @@ class JointTeleop:
 
         self.playback_index += 1
         if self.playback_index >= len(self.playback_waypoints):
-            self.stop_playback("playback_complete")
+            if self.playback_loop:
+                self.playback_index = 0
+                self.export_snapshot("playback_loop")
+            else:
+                self.stop_playback("playback_complete")
         else:
             self.export_snapshot("playback_waypoint")
         return True
