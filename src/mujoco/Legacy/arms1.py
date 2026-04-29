@@ -2,6 +2,7 @@ import glfw
 import mujoco
 import numpy as np
 import time
+from athena.paths import MODEL_PATH
 
 # ---------- Global variables for mouse interaction ----------
 button_left = False
@@ -120,7 +121,7 @@ def main():
     # (Keyboard callbacks optional if you want to do more)
 
     # 3) Load a humanoid model. Update path if needed.
-    model = mujoco.MjModel.from_xml_path("RobotArm/XML/scene.xml")
+    model = mujoco.MjModel.from_xml_path(str(MODEL_PATH))
     data  = mujoco.MjData(model)
 
     # 4) Create MuJoCo visualization objects

@@ -3,12 +3,12 @@ from pynput import keyboard
 import mujoco
 import mujoco.viewer
 import numpy as np
+from athena.paths import MODEL_PATH
 
 # Global variables to handle program exit
 EXIT_PROGRAM = False
 
 # Configuration constants
-MODEL_PATH = "/Users/simarsingh/Downloads/Code/Robots/RobotArm/XML/scene.xml"
 LEFT_SHOULDER_NAME = "L_Shoulder"
 LEFT_SHOULDER_TORQUE = -3.33
 
@@ -28,7 +28,7 @@ def main():
     and cleanly exit based on user input.
     """
     # 1. Load the MuJoCo model and data
-    model = mujoco.MjModel.from_xml_path(MODEL_PATH)
+    model = mujoco.MjModel.from_xml_path(str(MODEL_PATH))
     data = mujoco.MjData(model)
 
     # 2. Find the actuator ID for the left shoulder

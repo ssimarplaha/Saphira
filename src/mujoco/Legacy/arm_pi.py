@@ -3,28 +3,20 @@ from pynput import keyboard
 import mujoco
 import mujoco.viewer
 import numpy as np
+from athena.paths import MODEL_PATH
 
 EXIT_PROGRAM = False
 
-MODEL_PATH = "/Users/simarsingh/Downloads/Code/Robots/RobotArm/XML/scene.xml"
-model = mujoco.MjModel.from_xml_path(MODEL_PATH)
 LEFT_SHOULDER_NAME = "L_Shoulder"
-LEFT_SHOULDER_TORQUE = -3.33
+# LEFT_SHOULDER_TORQUE = -3.33
 
 def on_key_press(key):
     global EXIT_PROGRAM
     if hasattr(key, 'char') and key.char == 'q':
         EXIT_PROGRAM = True
-        
-def general_framework(model):
-    print(f"Number of Positin Coordindate : {model.nq}")
-    print(f"Number of Degree of Freedom : {model.nv}")
-    print(f"Number of Active Constrains : {model.nefc}")
-    print(f"Joint Position : {model.qpos}")
-    print(f"Joint Velocity : {model.qvel}")
-    print(f"Constraint Jacobian : {model.efc_J}")
 
 def main():
+    model = mujoco.MjModel.from_xml_path(str(MODEL_PATH))
     data = mujoco.MjData(model)
 
     left_shoulder_id = mujoco.mj_name2id(
@@ -48,16 +40,33 @@ def main():
             with viewer.lock():
                 viewer.opt.flags[mujoco.mjtVisFlag.mjVIS_CONTACTPOINT] = int(data.time % 2)
 
-                data.ctrl[left_shoulder_id] = LEFT_SHOULDER_TORQUE
+                # data.ctrl[left_shoulder_id] = LEFT_SHOULDER_TORQUE
 
+            pi = np.pi
+            data.qpos = [-3*pi/2, pi/2, pi/2, 3*pi/2, 3*pi/2, 0, 3*pi/2, -pi/2, pi/2, 3*pi/2, 3*pi/2, 0]
+
+            qpos0 = data.qpos.copy()
+            target = data.body("left/Elbow_Link").xpos
+            print("Target => ", target)
+
+            print("Results")
+            mujoco.mj_resetDataKeyframe(model, data, 1)
+            mujoco.mj_forward(model, data)
+            init_point = data.body("left/Elbow_Link").xpos.copy()
+
+            data.qpos = qpos0
+            mujoco.mj_forward(model, data)
+            result_point = data.body("left/Elbow_Link").xpos.copy()
+            
+            print("initial point =>", init_point)
+            print("Desire point =>", result_point, "\n")    
+            
             viewer.sync()
 
             time_until_next_step = model.opt.timestep - (time.time() - step_start)
             if time_until_next_step > 0:
                 time.sleep(time_until_next_step)
-    
-    general_framework(model)
-    
+
     print("Program Ended")
     listener.stop()
 

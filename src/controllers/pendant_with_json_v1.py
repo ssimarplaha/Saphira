@@ -1,10 +1,11 @@
 import time
 import pandas
+from athena.paths import PENDANT_DATA_PATH
 
 class Controller:
     def __init__(self,button,value,button_id, arm_side, purpose=None):
         
-        self.file_PATH = "/Users/simarsingh/Downloads/Code/Robots/RobotArm/Program/Xerox_Data.json"
+        self.file_PATH = PENDANT_DATA_PATH
         
         self.button_pressed_flag = False
         self.start_time = None

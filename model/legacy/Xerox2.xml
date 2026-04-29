@@ -1,29 +1,29 @@
 <mujoco model="Xerox">
-  <compiler angel="radian" meshdir="assets" autolimits="true"/>
+  <compiler angle="radian" meshdir="../assets" autolimits="true"/>
 
   <asset>
     <material name="black" rgba="0.2 0.2 0.2 1" />
 
-    <mesh name ="Full" file="assets/Full.stl" scale="0.001 0.001 0.001"/>
-    <mesh name ="RightArm" file="assets/Right Arm v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name ="LeftArm" file="assets/Right Arm v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name ="base" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Base.stl" scale="0.001 0.001 0.001"/>
-    <mesh name ="LeftElbow" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Left Elbow.stl" scale="0.001 0.001 0.001"/>
-    <mesh name ="LeftLowerArm" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Left Lower Arm v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name ="LeftLowerHand" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Left Lower hand v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name ="LeftShoulder" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Left Shoulder v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name ="LeftUpperArm" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Left Upper Arm v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name ="LeftUpperHand" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Left Upper Hand v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name ="Elbow" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Right Elbow v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name ="RightLowerArm" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Right Lower Arm v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name ="RightLowerHand" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Right Lower Hand v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name ="RightShoulder" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Right Shoulder v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name ="RightUpperArm" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Right Upper Arm v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name ="RightUpperHand" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Right Upper Hand v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="Full" file="Full.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="RightArm" file="Right Arm v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="LeftArm" file="Right Arm v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="base" file="Base.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="LeftElbow" file="Left Elbow.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="LeftLowerArm" file="Left Lower Arm v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="LeftLowerHand" file="Left Lower hand v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="LeftShoulder" file="Left Shoulder v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="LeftUpperArm" file="Left Upper Arm v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="LeftUpperHand" file="Left Upper Hand v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="Elbow" file="Right Elbow v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="RightLowerArm" file="Right Lower Arm v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="RightLowerHand" file="Right Lower Hand v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="RightShoulder" file="Right Shoulder v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="RightUpperArm" file="Right Upper Arm v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name ="RightUpperHand" file="Right Upper Hand v1.stl" scale="0.001 0.001 0.001"/>
   </asset>
 
   <default>
-    <dafault class = "full">
+    <default class = "full">
       <joint axis = "0 1 0" actuatorfrcrange = "-35 35"/>
       <site group = "4"/>
       <default class = "shoulder">
@@ -177,6 +177,6 @@
   </contact>
 
 
-  <include file="joint_position_actuators.xml"/>
-  <include file="keyframe_ctrl.xml"/>
+  <include file="../joint_position_actuators.xml"/>
+  <include file="../keyframe_ctrl.xml"/>
 </mujoco>

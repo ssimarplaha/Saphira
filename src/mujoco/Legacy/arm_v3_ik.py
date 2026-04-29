@@ -3,11 +3,11 @@ from pynput import keyboard
 import mujoco
 import mujoco.viewer
 import numpy as np
+from athena.paths import MODEL_PATH
 
 EXIT_PROGRAM = False
 
-MODEL_PATH = "/Users/simarsingh/Downloads/Code/Robots/RobotArm/XML/scene.xml"
-model = mujoco.MjModel.from_xml_path(MODEL_PATH)
+model = mujoco.MjModel.from_xml_path(str(MODEL_PATH))
 data = mujoco.MjData(model)
 
 LEFT_SHOULDER_NAME = "left/Elbow_Link"

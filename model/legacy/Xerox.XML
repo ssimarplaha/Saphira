@@ -1,25 +1,25 @@
 <mujoco model="Xerox">
-  <compiler angel="radian" meshdir="assets" autolimits="true"/>
+  <compiler angle="radian" meshdir="../assets" autolimits="true"/>
 
   <asset>
     <material name="black" rgba="0.2 0.2 0.2 1" />
 
-    <mesh name ="Full" file="assets/Full.stl"/>
-    <mesh name ="RightArm" file="assets/Right Arm v1.stl"/>
-    <mesh name ="LeftArm" file="assets/Right Arm v1.stl"/>
-    <mesh name ="base" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Base.stl"/>
-    <mesh name ="LeftElbow" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Left Elbow.stl"/>
-    <mesh name ="LeftLowerArm" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Left Lower Arm v1.stl"/>
-    <mesh name ="LeftLowerHand" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Left Lower hand v1.stl"/>
-    <mesh name ="LeftShoulder" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Left Shoulder v1.stl"/>
-    <mesh name ="LeftUpperArm" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Left Upper Arm v1.stl"/>
-    <mesh name ="LeftUpperHand" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Left Upper Hand v1.stl"/>
-    <mesh name ="Elbow" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Right Elbow v1.stl"/>
-    <mesh name ="RightLowerArm" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Right Lower Arm v1.stl"/>
-    <mesh name ="RightLowerHand" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Right Lower Hand v1.stl"/>
-    <mesh name ="RightShoulder" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Right Shoulder v1.stl"/>
-    <mesh name ="RightUpperArm" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Right Upper Arm v1.stl"/>
-    <mesh name ="RightUpperHand" file="/Users/simarsingh/Downloads/Code/RobotArm/Program/assets/Right Upper Hand v1.stl"/>
+    <mesh name ="Full" file="Full.stl"/>
+    <mesh name ="RightArm" file="Right Arm v1.stl"/>
+    <mesh name ="LeftArm" file="Right Arm v1.stl"/>
+    <mesh name ="base" file="Base.stl"/>
+    <mesh name ="LeftElbow" file="Left Elbow.stl"/>
+    <mesh name ="LeftLowerArm" file="Left Lower Arm v1.stl"/>
+    <mesh name ="LeftLowerHand" file="Left Lower hand v1.stl"/>
+    <mesh name ="LeftShoulder" file="Left Shoulder v1.stl"/>
+    <mesh name ="LeftUpperArm" file="Left Upper Arm v1.stl"/>
+    <mesh name ="LeftUpperHand" file="Left Upper Hand v1.stl"/>
+    <mesh name ="Elbow" file="Right Elbow v1.stl"/>
+    <mesh name ="RightLowerArm" file="Right Lower Arm v1.stl"/>
+    <mesh name ="RightLowerHand" file="Right Lower Hand v1.stl"/>
+    <mesh name ="RightShoulder" file="Right Shoulder v1.stl"/>
+    <mesh name ="RightUpperArm" file="Right Upper Arm v1.stl"/>
+    <mesh name ="RightUpperHand" file="Right Upper Hand v1.stl"/>
   </asset>
 
   <default>
@@ -159,3 +159,5 @@
         </body>
       </body>
     </body>
+  </worldbody>
+</mujoco>

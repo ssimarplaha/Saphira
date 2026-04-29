@@ -1,15 +1,10 @@
-#This is the prorgam to Run the file once. Just to check the xml file runs well.
-
 import numpy as np
 import mujoco as mj
-from Try import RoboticArm  # Importing the RoboticArm class from your script
 import time
+from athena.paths import MODEL_PATH
 
 def simulate_robot():
-    # Load the MuJoCo model file (XML)
-    MODEL_PATH = "/Users/simarsingh/Downloads/Code/Robots/RobotArm/XML/scene.xml"
-
-    model = mj.MjModel.from_xml_path(MODEL_PATH)
+    model = mj.MjModel.from_xml_path(str(MODEL_PATH))
     data = mj.MjData(model)
         
         

@@ -1,0 +1,1365 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Openaxis Dashboard</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b0f12;
+        --panel: #12181d;
+        --panel-2: #182128;
+        --line: #2a343d;
+        --text: #e7edf2;
+        --muted: #98a6b3;
+        --accent: #3ecf8e;
+        --accent-2: #58a6ff;
+        --warn: #f4b75e;
+        --danger: #ef6b73;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      .shell {
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+
+      .brandbar {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 20px;
+        padding: 4px 0 2px;
+      }
+
+      .brand-logo {
+        display: block;
+        width: min(320px, 58vw);
+        margin: 0 auto;
+        opacity: 0.94;
+      }
+
+      .brand-logo img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 0;
+        filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.28));
+      }
+
+      .brand-subtitle {
+        margin-top: 4px;
+        color: var(--text);
+        font-size: 20px;
+        font-weight: 600;
+      }
+
+      .metric,
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) minmax(340px, 0.7fr);
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+
+      .grid-2.equal {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+
+      .panel {
+        padding: 16px;
+      }
+
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .panel-title {
+        font-size: 16px;
+        font-weight: 650;
+      }
+
+      .panel-note {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .command-button {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        color: var(--text);
+        border-radius: 8px;
+        padding: 8px 12px;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      .command-button:hover {
+        border-color: var(--accent);
+      }
+
+      .command-button.primary {
+        border-color: rgba(62, 207, 142, 0.65);
+        background: rgba(62, 207, 142, 0.12);
+      }
+
+      .command-button.danger:hover {
+        border-color: var(--danger);
+      }
+
+      .mode-panel {
+        margin-bottom: 16px;
+      }
+
+      .mode-tabs,
+      .side-tabs {
+        display: inline-flex;
+        gap: 4px;
+        padding: 4px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel-2);
+      }
+
+      .mode-tab,
+      .side-tab {
+        appearance: none;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        font: inherit;
+        font-size: 13px;
+        padding: 7px 12px;
+      }
+
+      .mode-tab.active,
+      .side-tab.active {
+        border-color: rgba(62, 207, 142, 0.5);
+        background: rgba(62, 207, 142, 0.12);
+        color: var(--text);
+      }
+
+      .mode-content[hidden] {
+        display: none;
+      }
+
+      .tcp-grid {
+        display: grid;
+        grid-template-columns: minmax(320px, 0.9fr) minmax(320px, 1.1fr);
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+
+      .tcp-controls {
+        display: grid;
+        gap: 14px;
+      }
+
+      .tcp-readout {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .tcp-stat {
+        padding: 12px;
+        background: var(--panel-2);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      .tcp-stat-label {
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+      }
+
+      .tcp-stat-value {
+        margin-top: 6px;
+        color: var(--text);
+        font-size: 17px;
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .tcp-speed-control {
+        display: grid;
+        grid-template-columns: auto minmax(120px, 1fr) 70px;
+        gap: 10px;
+        align-items: center;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .tcp-speed-control input {
+        width: 100%;
+        accent-color: var(--accent);
+      }
+
+      .tcp-pad-wrap {
+        display: grid;
+        grid-template-columns: minmax(220px, 1fr) 96px;
+        gap: 16px;
+        align-items: center;
+      }
+
+      .tcp-joystick {
+        position: relative;
+        width: min(320px, 100%);
+        aspect-ratio: 1;
+        margin: 0 auto;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background:
+          linear-gradient(90deg, transparent calc(50% - 0.5px), rgba(152, 166, 179, 0.28) 50%, transparent calc(50% + 0.5px)),
+          linear-gradient(0deg, transparent calc(50% - 0.5px), rgba(152, 166, 179, 0.28) 50%, transparent calc(50% + 0.5px)),
+          radial-gradient(circle at center, rgba(62, 207, 142, 0.13), transparent 62%);
+        touch-action: none;
+      }
+
+      .tcp-knob {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 42px;
+        height: 42px;
+        border: 2px solid rgba(62, 207, 142, 0.85);
+        border-radius: 999px;
+        background: rgba(62, 207, 142, 0.18);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+
+      .tcp-z-controls {
+        display: grid;
+        gap: 10px;
+      }
+
+      .tcp-z-button {
+        min-height: 62px;
+      }
+
+      .tcp-vector {
+        color: var(--muted);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+      }
+
+      .sequence-panel {
+        margin-bottom: 16px;
+      }
+
+      .sequence-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+
+      .sequence-controls {
+        display: grid;
+        grid-template-columns: minmax(240px, 420px) minmax(0, 1fr);
+        gap: 14px;
+        align-items: center;
+        margin-bottom: 14px;
+      }
+
+      .speed-control {
+        display: grid;
+        grid-template-columns: auto minmax(120px, 1fr) 86px;
+        gap: 10px;
+        align-items: center;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .speed-slider {
+        width: 100%;
+        accent-color: var(--accent);
+      }
+
+      .speed-value {
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+
+      .playback-status {
+        color: var(--muted);
+        font-size: 13px;
+        text-align: right;
+      }
+
+      .position-list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .position-row {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr) auto;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel-2);
+      }
+
+      .position-index {
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+        font-weight: 650;
+      }
+
+      .position-name {
+        font-size: 14px;
+        font-weight: 650;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .position-meta {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .position-actions {
+        display: flex;
+        gap: 8px;
+      }
+
+      canvas {
+        width: 100%;
+        height: 320px;
+        display: block;
+        background: linear-gradient(180deg, rgba(88, 166, 255, 0.06), rgba(88, 166, 255, 0));
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        margin-top: 12px;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .legend-swatch {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+      }
+
+      .range-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .range-row {
+        display: grid;
+        grid-template-columns: 180px 88px minmax(180px, 1fr) 82px;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .range-name {
+        font-size: 13px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .range-value,
+      .range-deg {
+        font-size: 12px;
+        color: var(--muted);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .joint-slider {
+        width: 100%;
+        min-width: 0;
+        accent-color: var(--accent);
+      }
+
+      .joint-slider:focus-visible {
+        outline: 2px solid var(--accent-2);
+        outline-offset: 3px;
+      }
+
+      .range-row.selected .range-name {
+        color: var(--accent);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      th, td {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        font-variant-numeric: tabular-nums;
+      }
+
+      th {
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+      }
+
+      tr.selected {
+        background: rgba(62, 207, 142, 0.08);
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: var(--danger);
+      }
+
+      .dot.live {
+        background: var(--accent);
+      }
+
+      .message {
+        padding: 28px 20px;
+        text-align: center;
+        color: var(--muted);
+        border: 1px dashed var(--line);
+        border-radius: 8px;
+      }
+
+      @media (max-width: 1100px) {
+        .tcp-grid,
+        .grid-2,
+        .grid-2.equal {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 700px) {
+        .sequence-controls,
+        .tcp-pad-wrap,
+        .tcp-readout,
+        .range-row {
+          grid-template-columns: 1fr;
+        }
+
+        .sequence-actions,
+        .position-actions {
+          justify-content: stretch;
+        }
+
+        .sequence-actions .command-button,
+        .position-actions .command-button {
+          flex: 1;
+        }
+
+        .position-row {
+          grid-template-columns: 1fr;
+        }
+
+        .brand-logo {
+          width: min(250px, 72vw);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="brandbar" aria-label="Openaxis">
+        <div class="brand-logo">
+          <img src="../data/logo.png" alt="Openaxis">
+        </div>
+        <div class="brand-subtitle">Saphire</div>
+      </div>
+
+      <div class="panel mode-panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Control Mode</div>
+            <div class="panel-note" id="modeNote">Joint sliders</div>
+          </div>
+          <div class="mode-tabs" role="tablist" aria-label="Control mode">
+            <button class="mode-tab active" id="jointModeButton" type="button" onclick="setControlMode('joint')">Joint</button>
+            <button class="mode-tab" id="tcpModeButton" type="button" onclick="setControlMode('tcp')">TCP</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel sequence-panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Saved Positions</div>
+            <div class="panel-note" id="sequenceStatus">0 positions</div>
+          </div>
+          <div class="sequence-actions">
+            <button class="command-button primary" type="button" onclick="saveCurrentPosition()">Save Position</button>
+            <button class="command-button primary" type="button" onclick="playSavedPositions()">Play</button>
+            <button class="command-button" type="button" onclick="stopPlayback()">Stop</button>
+            <button class="command-button danger" type="button" onclick="clearSavedPositions()">Clear</button>
+          </div>
+        </div>
+        <div class="sequence-controls">
+          <label class="speed-control">
+            <span>Speed</span>
+            <input
+              class="speed-slider"
+              id="playbackSpeed"
+              type="range"
+              min="0.1"
+              max="4"
+              step="0.1"
+              value="1"
+              oninput="handlePlaybackSpeedInput(this.value)"
+            >
+            <span class="speed-value" id="playbackSpeedValue">1.0 rad/s</span>
+          </label>
+          <div class="playback-status" id="playbackStatus">Ready</div>
+        </div>
+        <div class="position-list" id="savedPositionsList"></div>
+      </div>
+
+      <div class="mode-content" id="tcpModePanel" hidden>
+        <div class="tcp-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">TCP Joystick</div>
+                <div class="panel-note" id="tcpControlNote">Left arm TCP</div>
+              </div>
+              <div class="side-tabs" role="tablist" aria-label="TCP arm">
+                <button class="side-tab active" id="tcpLeftButton" type="button" onclick="setTcpSide('left')">Left</button>
+                <button class="side-tab" id="tcpRightButton" type="button" onclick="setTcpSide('right')">Right</button>
+              </div>
+            </div>
+            <div class="tcp-controls">
+              <label class="tcp-speed-control">
+                <span>Speed</span>
+                <input
+                  id="tcpStep"
+                  type="range"
+                  min="0.001"
+                  max="0.02"
+                  step="0.001"
+                  value="0.006"
+                  oninput="updateTcpStepLabel(this.value)"
+                >
+                <span class="speed-value" id="tcpStepValue">6 mm</span>
+              </label>
+              <div class="tcp-pad-wrap">
+                <div
+                  class="tcp-joystick"
+                  id="tcpJoystick"
+                  onpointerdown="startTcpJoystick(event)"
+                  onpointermove="moveTcpJoystick(event)"
+                  onpointerup="stopTcpJoystick()"
+                  onpointercancel="stopTcpJoystick()"
+                  onpointerleave="stopTcpJoystick()"
+                >
+                  <div class="tcp-knob" id="tcpKnob"></div>
+                </div>
+                <div class="tcp-z-controls">
+                  <button
+                    class="command-button tcp-z-button"
+                    type="button"
+                    onpointerdown="startTcpZ(1)"
+                    onpointerup="stopTcpZ()"
+                    onpointercancel="stopTcpZ()"
+                    onpointerleave="stopTcpZ()"
+                  >Z+</button>
+                  <button
+                    class="command-button tcp-z-button"
+                    type="button"
+                    onpointerdown="startTcpZ(-1)"
+                    onpointerup="stopTcpZ()"
+                    onpointercancel="stopTcpZ()"
+                    onpointerleave="stopTcpZ()"
+                  >Z-</button>
+                </div>
+              </div>
+              <div class="tcp-vector" id="tcpVector">X 0.000 m, Y 0.000 m, Z 0.000 m</div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">TCP Position</div>
+              <div class="panel-note" id="tcpSiteName">left/tcp</div>
+            </div>
+            <div class="tcp-readout">
+              <div class="tcp-stat">
+                <div class="tcp-stat-label">X</div>
+                <div class="tcp-stat-value" id="tcpX">-</div>
+              </div>
+              <div class="tcp-stat">
+                <div class="tcp-stat-label">Y</div>
+                <div class="tcp-stat-value" id="tcpY">-</div>
+              </div>
+              <div class="tcp-stat">
+                <div class="tcp-stat-label">Z</div>
+                <div class="tcp-stat-value" id="tcpZ">-</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2 equal">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">All Joint History</div>
+            <div class="panel-note" id="overviewNote">Session trace</div>
+          </div>
+          <canvas id="overviewChart" width="900" height="320"></canvas>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Selected Joint History</div>
+            <div class="panel-note" id="detailNote">Current session</div>
+          </div>
+          <canvas id="detailChart" width="900" height="320"></canvas>
+        </div>
+      </div>
+
+      <div class="grid-2 mode-content" id="jointModePanel">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Joint Sliders</div>
+              <div class="panel-note">MuJoCo actuator targets over configured limits</div>
+            </div>
+            <button class="command-button" type="button" onclick="sendResetCommand()">Reset Pose</button>
+          </div>
+          <div class="range-list" id="rangeList"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Joint Table</div>
+            <div class="panel-note">Live numeric readout</div>
+          </div>
+          <div id="tableWrap"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const palette = [
+        "#3ecf8e", "#58a6ff", "#f4b75e", "#ef6b73", "#7bdff2", "#ff9f6e",
+        "#9ecb67", "#e88cf4", "#ffd166", "#5eead4", "#f87171", "#60a5fa"
+      ];
+
+      const SAVED_POSITIONS_KEY = "openaxisSavedPositions";
+      const state = {
+        current: null,
+        history: [],
+        savedPositions: loadSavedPositions(),
+        controlMode: "joint",
+        tcpSide: "left",
+      };
+      const COMMAND_THROTTLE_MS = 16;
+      const TCP_COMMAND_MS = 80;
+      const HISTORY_REFRESH_MS = 100;
+      const PLAYBACK_SPEED_THROTTLE_MS = 120;
+      let activeSliderId = null;
+      let commandInFlight = false;
+      let pendingJointCommand = null;
+      let tcpCommandInFlight = false;
+      let pendingTcpCommand = null;
+      let tcpJoystickActive = false;
+      let tcpVector = { x: 0, y: 0, z: 0 };
+      let commandSequence = 0;
+      let lastHistoryRefreshAt = 0;
+      let lastHistorySignature = "";
+      let playbackSpeedTimer = null;
+
+      function formatNumber(value, digits = 3) {
+        return Number.isFinite(value) ? value.toFixed(digits) : "-";
+      }
+
+      function formatTime(ts) {
+        if (!ts) return "No data yet";
+        return new Date(ts * 1000).toLocaleTimeString();
+      }
+
+      function setControlMode(mode) {
+        state.controlMode = mode === "tcp" ? "tcp" : "joint";
+        document.getElementById("jointModePanel").hidden = state.controlMode !== "joint";
+        document.getElementById("tcpModePanel").hidden = state.controlMode !== "tcp";
+        document.getElementById("jointModeButton").classList.toggle("active", state.controlMode === "joint");
+        document.getElementById("tcpModeButton").classList.toggle("active", state.controlMode === "tcp");
+        document.getElementById("modeNote").textContent =
+          state.controlMode === "joint" ? "Joint sliders" : "TCP joystick";
+        if (state.controlMode !== "tcp") {
+          stopTcpJoystick();
+          stopTcpZ();
+          pendingTcpCommand = null;
+        } else {
+          pendingJointCommand = null;
+        }
+      }
+
+      function setTcpSide(side) {
+        state.tcpSide = side === "right" ? "right" : "left";
+        stopTcpJoystick();
+        stopTcpZ();
+        pendingTcpCommand = null;
+        document.getElementById("tcpLeftButton").classList.toggle("active", state.tcpSide === "left");
+        document.getElementById("tcpRightButton").classList.toggle("active", state.tcpSide === "right");
+        document.getElementById("tcpControlNote").textContent =
+          `${state.tcpSide === "left" ? "Left" : "Right"} arm TCP`;
+        renderTcpReadout(state.current);
+      }
+
+      function currentTcpStep() {
+        const slider = document.getElementById("tcpStep");
+        const value = Number(slider ? slider.value : 0.006);
+        return Number.isFinite(value) ? value : 0.006;
+      }
+
+      function updateTcpStepLabel(value) {
+        document.getElementById("tcpStepValue").textContent = `${formatNumber(Number(value) * 1000, 0)} mm`;
+      }
+
+      function setTcpVector(nextVector) {
+        tcpVector = {
+          x: nextVector.x || 0,
+          y: nextVector.y || 0,
+          z: nextVector.z || 0,
+        };
+        document.getElementById("tcpVector").textContent =
+          `X ${formatNumber(tcpVector.x * currentTcpStep(), 3)} m, ` +
+          `Y ${formatNumber(tcpVector.y * currentTcpStep(), 3)} m, ` +
+          `Z ${formatNumber(tcpVector.z * currentTcpStep(), 3)} m`;
+      }
+
+      function updateTcpKnob(x, y) {
+        const knob = document.getElementById("tcpKnob");
+        knob.style.left = `${50 + x * 40}%`;
+        knob.style.top = `${50 - y * 40}%`;
+      }
+
+      function updateTcpJoystickFromEvent(event) {
+        const pad = document.getElementById("tcpJoystick");
+        const rect = pad.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const radius = rect.width / 2;
+        let x = (event.clientX - centerX) / radius;
+        let y = (centerY - event.clientY) / radius;
+        const magnitude = Math.hypot(x, y);
+        if (magnitude > 1) {
+          x /= magnitude;
+          y /= magnitude;
+        }
+        if (Math.hypot(x, y) < 0.08) {
+          x = 0;
+          y = 0;
+        }
+        updateTcpKnob(x, y);
+        setTcpVector({ ...tcpVector, x, y });
+      }
+
+      function startTcpJoystick(event) {
+        tcpJoystickActive = true;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        updateTcpJoystickFromEvent(event);
+      }
+
+      function moveTcpJoystick(event) {
+        if (!tcpJoystickActive) return;
+        updateTcpJoystickFromEvent(event);
+      }
+
+      function stopTcpJoystick() {
+        tcpJoystickActive = false;
+        updateTcpKnob(0, 0);
+        setTcpVector({ ...tcpVector, x: 0, y: 0 });
+      }
+
+      function startTcpZ(direction) {
+        setTcpVector({ ...tcpVector, z: direction > 0 ? 1 : -1 });
+      }
+
+      function stopTcpZ() {
+        setTcpVector({ ...tcpVector, z: 0 });
+      }
+
+      function queueTcpCommand(deltaM) {
+        pendingTcpCommand = {
+          command: "move_tcp",
+          side: state.tcpSide,
+          delta_m: deltaM,
+        };
+      }
+
+      async function drainTcpCommandQueue() {
+        if (tcpCommandInFlight || pendingTcpCommand === null) return;
+
+        const command = pendingTcpCommand;
+        pendingTcpCommand = null;
+        tcpCommandInFlight = true;
+        try {
+          await sendCommand(command);
+        } finally {
+          tcpCommandInFlight = false;
+          if (pendingTcpCommand !== null) drainTcpCommandQueue();
+        }
+      }
+
+      function sendTcpMotionIfActive() {
+        if (state.controlMode !== "tcp") return;
+        const magnitude = Math.hypot(tcpVector.x, tcpVector.y, tcpVector.z);
+        if (magnitude < 0.001) return;
+
+        const step = currentTcpStep();
+        queueTcpCommand([
+          tcpVector.x * step,
+          tcpVector.y * step,
+          tcpVector.z * step,
+        ]);
+        drainTcpCommandQueue();
+      }
+
+      function renderTcpReadout(current) {
+        const tcp = current && current.tcp && current.tcp[state.tcpSide];
+        if (!tcp || !Array.isArray(tcp.position_m)) {
+          document.getElementById("tcpSiteName").textContent = `${state.tcpSide}/tcp`;
+          document.getElementById("tcpX").textContent = "-";
+          document.getElementById("tcpY").textContent = "-";
+          document.getElementById("tcpZ").textContent = "-";
+          return;
+        }
+
+        document.getElementById("tcpSiteName").textContent = tcp.site_name;
+        document.getElementById("tcpX").textContent = `${formatNumber(tcp.position_m[0], 4)} m`;
+        document.getElementById("tcpY").textContent = `${formatNumber(tcp.position_m[1], 4)} m`;
+        document.getElementById("tcpZ").textContent = `${formatNumber(tcp.position_m[2], 4)} m`;
+      }
+
+      function loadSavedPositions() {
+        try {
+          const raw = localStorage.getItem(SAVED_POSITIONS_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_error) {
+          return [];
+        }
+      }
+
+      function persistSavedPositions() {
+        localStorage.setItem(SAVED_POSITIONS_KEY, JSON.stringify(state.savedPositions));
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function currentPlaybackSpeed() {
+        const slider = document.getElementById("playbackSpeed");
+        const value = Number(slider ? slider.value : 1);
+        return Number.isFinite(value) ? value : 1;
+      }
+
+      function updatePlaybackSpeedLabel(value) {
+        document.getElementById("playbackSpeedValue").textContent = `${formatNumber(Number(value), 1)} rad/s`;
+      }
+
+      function renderPlaybackStatus(current) {
+        const statusEl = document.getElementById("playbackStatus");
+        const playback = current && current.playback;
+        if (playback && playback.active) {
+          statusEl.textContent =
+            `Playing ${playback.index}/${playback.count} at ${formatNumber(playback.speed_rad_per_sec, 1)} rad/s`;
+          return;
+        }
+        statusEl.textContent = "Ready";
+      }
+
+      async function sendCommand(payload) {
+        return fetch("/api/command", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            command_id: `${Date.now()}-${payload.command}-${commandSequence += 1}`,
+            ...payload,
+          }),
+        });
+      }
+
+      function savedPositionPayload(position) {
+        return {
+          name: position.name,
+          joints: position.joints.map((joint) => ({
+            joint_id: joint.joint_id,
+            value_rad: joint.value_rad,
+          })),
+        };
+      }
+
+      function renderSavedPositions() {
+        const listEl = document.getElementById("savedPositionsList");
+        const statusEl = document.getElementById("sequenceStatus");
+        statusEl.textContent = `${state.savedPositions.length} position${state.savedPositions.length === 1 ? "" : "s"}`;
+
+        if (!state.savedPositions.length) {
+          listEl.innerHTML = `<div class="message">No saved positions</div>`;
+          return;
+        }
+
+        listEl.innerHTML = state.savedPositions.map((position, index) => {
+          const previewJoint = position.joints[0];
+          const meta = previewJoint
+            ? `${position.joints.length} joints - ${escapeHtml(previewJoint.name)} ${formatNumber(previewJoint.value_rad, 2)} rad`
+            : `${position.joints.length} joints`;
+          return `
+            <div class="position-row">
+              <div class="position-index">${String(index + 1).padStart(2, "0")}</div>
+              <div>
+                <div class="position-name">${escapeHtml(position.name)}</div>
+                <div class="position-meta">${meta}</div>
+              </div>
+              <div class="position-actions">
+                <button class="command-button" type="button" onclick="goToSavedPosition('${position.id}')">Go</button>
+                <button class="command-button danger" type="button" onclick="deleteSavedPosition('${position.id}')">Delete</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function captureCurrentPosition() {
+        if (!state.current || !state.current.joints) return null;
+
+        return state.current.joints.map((joint) => {
+          const slider = document.querySelector(`.joint-slider[data-joint-id="${joint.joint_id}"]`);
+          const sliderValue = slider ? Number(slider.value) : NaN;
+          const valueRad = Number.isFinite(sliderValue)
+            ? sliderValue
+            : Number(joint.target_rad ?? joint.value_rad);
+          return {
+            joint_id: joint.joint_id,
+            name: joint.name,
+            value_rad: valueRad,
+          };
+        });
+      }
+
+      function saveCurrentPosition() {
+        const joints = captureCurrentPosition();
+        if (!joints || !joints.length) return;
+
+        const nextIndex = state.savedPositions.length + 1;
+        state.savedPositions.push({
+          id: `${Date.now()}-${nextIndex}`,
+          name: `Position ${nextIndex}`,
+          joints,
+          created_at: Date.now(),
+        });
+        persistSavedPositions();
+        renderSavedPositions();
+      }
+
+      function deleteSavedPosition(positionId) {
+        state.savedPositions = state.savedPositions.filter((position) => position.id !== positionId);
+        persistSavedPositions();
+        renderSavedPositions();
+      }
+
+      function clearSavedPositions() {
+        if (!state.savedPositions.length) return;
+        state.savedPositions = [];
+        persistSavedPositions();
+        renderSavedPositions();
+      }
+
+      async function playSavedPositions() {
+        if (!state.savedPositions.length) return;
+        pendingJointCommand = null;
+        await sendCommand({
+          command: "play_sequence",
+          positions: state.savedPositions.map(savedPositionPayload),
+          speed_rad_per_sec: currentPlaybackSpeed(),
+        });
+      }
+
+      async function goToSavedPosition(positionId) {
+        const position = state.savedPositions.find((item) => item.id === positionId);
+        if (!position) return;
+        pendingJointCommand = null;
+        await sendCommand({
+          command: "play_sequence",
+          positions: [savedPositionPayload(position)],
+          speed_rad_per_sec: currentPlaybackSpeed(),
+        });
+      }
+
+      async function stopPlayback() {
+        pendingJointCommand = null;
+        await sendCommand({ command: "stop_playback" });
+      }
+
+      function sendPlaybackSpeedCommand(value) {
+        sendCommand({
+          command: "set_playback_speed",
+          speed_rad_per_sec: Number(value),
+        });
+      }
+
+      function handlePlaybackSpeedInput(value) {
+        updatePlaybackSpeedLabel(value);
+        if (!state.current || !state.current.playback || !state.current.playback.active) return;
+
+        clearTimeout(playbackSpeedTimer);
+        playbackSpeedTimer = setTimeout(() => {
+          sendPlaybackSpeedCommand(value);
+        }, PLAYBACK_SPEED_THROTTLE_MS);
+      }
+
+      function setWaiting(message) {
+        document.getElementById("tableWrap").innerHTML = `<div class="message">${message}</div>`;
+        document.getElementById("rangeList").innerHTML = `<div class="message">${message}</div>`;
+        renderTcpReadout(null);
+      }
+
+      function renderSummary(current) {
+        const selected = current.selected_joint;
+        document.getElementById("overviewNote").textContent = `${state.history.length} snapshots`;
+        document.getElementById("detailNote").textContent = selected.name;
+        renderPlaybackStatus(current);
+        renderTcpReadout(current);
+      }
+
+      function renderRangeList(current) {
+        const rows = current.joints.map((joint) => {
+          const targetRad = joint.target_rad ?? joint.value_rad;
+          const targetDeg = joint.target_deg ?? joint.value_deg;
+          return `
+            <div class="range-row ${joint.selected ? "selected" : ""}">
+              <div class="range-name">${joint.index.toString().padStart(2, "0")}. ${joint.name}</div>
+              <div class="range-value" id="jointRad-${joint.joint_id}">${formatNumber(targetRad, 3)} rad</div>
+              <input
+                class="joint-slider"
+                data-joint-id="${joint.joint_id}"
+                type="range"
+                min="${joint.range_min}"
+                max="${joint.range_max}"
+                step="0.001"
+                value="${targetRad}"
+                onpointerdown="activeSliderId = ${joint.joint_id}"
+                onpointerup="handleSliderCommit(${joint.joint_id}, this.value)"
+                onpointercancel="handleSliderCommit(${joint.joint_id}, this.value)"
+                oninput="handleSliderInput(${joint.joint_id}, this.value)"
+                onchange="handleSliderCommit(${joint.joint_id}, this.value)"
+              >
+              <div class="range-deg" id="jointDeg-${joint.joint_id}">${formatNumber(targetDeg, 1)} deg</div>
+            </div>
+          `;
+        }).join("");
+        document.getElementById("rangeList").innerHTML = rows;
+      }
+
+      function handleSliderInput(jointId, value) {
+        activeSliderId = jointId;
+        const valueRad = Number(value);
+        const radEl = document.getElementById(`jointRad-${jointId}`);
+        const degEl = document.getElementById(`jointDeg-${jointId}`);
+        if (radEl) radEl.textContent = `${formatNumber(valueRad, 3)} rad`;
+        if (degEl) degEl.textContent = `${formatNumber(valueRad * 57.295779513, 1)} deg`;
+        queueJointCommand(jointId, valueRad);
+      }
+
+      function handleSliderCommit(jointId, value) {
+        activeSliderId = null;
+        queueJointCommand(jointId, Number(value), true);
+      }
+
+      function queueJointCommand(jointId, valueRad, immediate = false) {
+        pendingJointCommand = {
+          command: "set_joint",
+          command_id: `${Date.now()}-${jointId}-${commandSequence += 1}`,
+          joint_id: jointId,
+          value_rad: valueRad,
+        };
+
+        if (immediate) {
+          drainCommandQueue();
+        }
+      }
+
+      async function drainCommandQueue() {
+        if (commandInFlight || pendingJointCommand === null) return;
+
+        const command = pendingJointCommand;
+        pendingJointCommand = null;
+        commandInFlight = true;
+        try {
+          await fetch("/api/command", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(command),
+          });
+        } finally {
+          commandInFlight = false;
+          if (pendingJointCommand !== null) drainCommandQueue();
+        }
+      }
+
+      async function sendResetCommand() {
+        pendingJointCommand = null;
+        await sendCommand({ command: "reset_pose" });
+      }
+
+      function renderTable(current) {
+        const rows = current.joints.map((joint) => `
+          <tr class="${joint.selected ? "selected" : ""}">
+            <td>${joint.index}</td>
+            <td>${joint.name}</td>
+            <td>${formatNumber(joint.value_rad, 4)}</td>
+            <td>${formatNumber(joint.value_deg, 2)}</td>
+            <td>${formatNumber(joint.range_min, 3)}</td>
+            <td>${formatNumber(joint.range_max, 3)}</td>
+          </tr>
+        `).join("");
+        document.getElementById("tableWrap").innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Joint</th>
+                <th>Radians</th>
+                <th>Degrees</th>
+                <th>Min</th>
+                <th>Max</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      }
+
+      function drawAxes(ctx, width, height, minY, maxY) {
+        const pad = { top: 18, right: 18, bottom: 30, left: 48 };
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = "#12181d";
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.strokeStyle = "#2a343d";
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 5; i += 1) {
+          const y = pad.top + ((height - pad.top - pad.bottom) * i) / 4;
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(width - pad.right, y);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = "#98a6b3";
+        ctx.font = "12px Inter, sans-serif";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        for (let i = 0; i < 5; i += 1) {
+          const ratio = 1 - i / 4;
+          const y = pad.top + ((height - pad.top - pad.bottom) * i) / 4;
+          const value = minY + ((maxY - minY) * ratio);
+          ctx.fillText(formatNumber(value, 2), pad.left - 8, y);
+        }
+
+        return pad;
+      }
+
+      function getHistorySeries() {
+        if (!state.current || !state.history.length) return [];
+        return state.current.joints.map((joint) => ({
+          name: joint.name,
+          values: state.history.map((snapshot) => {
+            const item = snapshot.joints.find((entry) => entry.name === joint.name);
+            return item ? item.value_deg : 0;
+          }),
+        }));
+      }
+
+      function drawOverviewChart() {
+        const canvas = document.getElementById("overviewChart");
+        const ctx = canvas.getContext("2d");
+        const series = getHistorySeries();
+        if (!series.length) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          return;
+        }
+
+        const values = series.flatMap((entry) => entry.values);
+        const minY = Math.min(...values, -5);
+        const maxY = Math.max(...values, 5);
+        const pad = drawAxes(ctx, canvas.width, canvas.height, minY, maxY);
+        const xSpan = Math.max(state.history.length - 1, 1);
+        const ySpan = Math.max(maxY - minY, 1e-6);
+
+        series.forEach((entry, index) => {
+          ctx.strokeStyle = palette[index % palette.length];
+          ctx.lineWidth = entry.name === state.current.selected_joint.name ? 2.8 : 1.2;
+          ctx.beginPath();
+          entry.values.forEach((value, pointIndex) => {
+            const x = pad.left + ((canvas.width - pad.left - pad.right) * pointIndex) / xSpan;
+            const y = pad.top + ((canvas.height - pad.top - pad.bottom) * (maxY - value)) / ySpan;
+            if (pointIndex === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+        });
+
+        document.getElementById("legend").innerHTML = series.map((entry, index) => `
+          <div class="legend-item">
+            <span class="legend-swatch" style="background:${palette[index % palette.length]};"></span>
+            <span>${entry.name}</span>
+          </div>
+        `).join("");
+      }
+
+      function drawDetailChart() {
+        const canvas = document.getElementById("detailChart");
+        const ctx = canvas.getContext("2d");
+        if (!state.current || !state.history.length) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          return;
+        }
+
+        const selectedName = state.current.selected_joint.name;
+        const values = state.history.map((snapshot) => {
+          const item = snapshot.joints.find((entry) => entry.name === selectedName);
+          return item ? item.value_deg : 0;
+        });
+        const minY = Math.min(...values, state.current.selected_joint.range_min * 57.2958);
+        const maxY = Math.max(...values, state.current.selected_joint.range_max * 57.2958);
+        const pad = drawAxes(ctx, canvas.width, canvas.height, minY, maxY);
+        const xSpan = Math.max(values.length - 1, 1);
+        const ySpan = Math.max(maxY - minY, 1e-6);
+
+        ctx.strokeStyle = "#3ecf8e";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        values.forEach((value, index) => {
+          const x = pad.left + ((canvas.width - pad.left - pad.right) * index) / xSpan;
+          const y = pad.top + ((canvas.height - pad.top - pad.bottom) * (maxY - value)) / ySpan;
+          if (index === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        const latest = values[values.length - 1];
+        const x = canvas.width - pad.right;
+        const y = pad.top + ((canvas.height - pad.top - pad.bottom) * (maxY - latest)) / ySpan;
+        ctx.fillStyle = "#3ecf8e";
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      async function refresh() {
+        try {
+          const stateResp = await fetch("/api/state", { cache: "no-store" });
+          const current = await stateResp.json();
+
+          if (!current.available) {
+            setWaiting(current.message || "Waiting for MuJoCo telemetry.");
+            return;
+          }
+
+          state.current = current;
+          renderSummary(current);
+          if (state.controlMode === "joint" && activeSliderId === null) {
+            renderRangeList(current);
+          }
+
+          const now = performance.now();
+          const shouldRefreshHistory = now - lastHistoryRefreshAt >= HISTORY_REFRESH_MS;
+          if (shouldRefreshHistory) {
+            lastHistoryRefreshAt = now;
+            const historyResp = await fetch("/api/history?limit=160", { cache: "no-store" });
+            const historyPayload = await historyResp.json();
+            const historyItems = historyPayload.items || [];
+            const latestHistoryItem = historyItems[historyItems.length - 1];
+            const historySignature = `${historyItems.length}:${latestHistoryItem ? latestHistoryItem.timestamp : ""}`;
+            if (historySignature !== lastHistorySignature) {
+              lastHistorySignature = historySignature;
+              state.history = historyItems;
+              if (activeSliderId === null) {
+                renderTable(current);
+              }
+              drawOverviewChart();
+              drawDetailChart();
+            }
+          }
+        } catch (_error) {
+          setWaiting("Dashboard server is running, but telemetry is unavailable.");
+        }
+      }
+
+      updatePlaybackSpeedLabel(currentPlaybackSpeed());
+      updateTcpStepLabel(currentTcpStep());
+      setControlMode("joint");
+      setTcpSide("left");
+      renderSavedPositions();
+      refresh();
+      setInterval(refresh, 100);
+      setInterval(drainCommandQueue, COMMAND_THROTTLE_MS);
+      setInterval(sendTcpMotionIfActive, TCP_COMMAND_MS);
+      setInterval(drainTcpCommandQueue, TCP_COMMAND_MS);
+    </script>
+  </body>
+</html>
