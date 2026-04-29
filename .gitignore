@@ -1,0 +1,17 @@
+.DS_Store
+.env
+.venv/
+venv/
+
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+build/
+dist/
+
+data/*.json
+data/*.jsonl
+!data/.gitkeep

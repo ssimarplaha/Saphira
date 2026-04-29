@@ -4,19 +4,19 @@
     <asset>
     <material name="black" rgba="0.2 0.2 0.2 1" />
     
-    <mesh name="base" file="/Users/simarsingh/Downloads/Code/Robots/RobotArm/XML/assets/Base.stl" scale="0.001 0.001 0.001"/>
-    <mesh name="LeftElbow" file="/Users/simarsingh/Downloads/Code/Robots/RobotArm/XML/assets/Left Elbow v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name="LeftLowerArm" file="/Users/simarsingh/Downloads/Code/Robots/RobotArm/XML/assets/Left Lower Arm v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name="LeftLowerHand" file="/Users/simarsingh/Downloads/Code/Robots/RobotArm/XML/assets/Left Lower hand v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name="LeftShoulder" file="/Users/simarsingh/Downloads/Code/Robots/RobotArm/XML/assets/Left Shoulder v2.stl" scale="0.001 0.001 0.001"/>
-    <mesh name="LeftUpperArm" file="/Users/simarsingh/Downloads/Code/Robots/RobotArm/XML/assets/Left Upper Arm v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name="LeftUpperHand" file="/Users/simarsingh/Downloads/Code/Robots/RobotArm/XML/assets/Left Upper Hand v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name="RightElbow" file="/Users/simarsingh/Downloads/Code/Robots/RobotArm/XML/assets/Right Elbow v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name="RightLowerArm" file="/Users/simarsingh/Downloads/Code/Robots/RobotArm/XML/assets/Right Lower Arm v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name="RightLowerHand" file="/Users/simarsingh/Downloads/Code/Robots/RobotArm/XML/assets/Right Lower Hand v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name="RightShoulder" file="/Users/simarsingh/Downloads/Code/Robots/RobotArm/XML/assets/Right Shoulder v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name="RightUpperArm" file="/Users/simarsingh/Downloads/Code/Robots/RobotArm/XML/assets/Right Upper Arm v1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name="RightUpperHand" file="/Users/simarsingh/Downloads/Code/Robots/RobotArm/XML/assets/Right Upper Hand v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="base" file="Base.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="LeftElbow" file="Left Elbow v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="LeftLowerArm" file="Left Lower Arm v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="LeftLowerHand" file="Left Lower hand v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="LeftShoulder" file="Left Shoulder v2.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="LeftUpperArm" file="Left Upper Arm v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="LeftUpperHand" file="Left Upper Hand v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="RightElbow" file="Right Elbow v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="RightLowerArm" file="Right Lower Arm v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="RightLowerHand" file="Right Lower Hand v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="RightShoulder" file="Right Shoulder v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="RightUpperArm" file="Right Upper Arm v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="RightUpperHand" file="Right Upper Hand v1.stl" scale="0.001 0.001 0.001"/>
   </asset>
 
 
@@ -131,7 +131,8 @@
                   <joint name="left/L_Hand" class="L_Hand" axis = "1 0 0"/>
                     <geom quat="1 0 0 1" class="visual" mesh="LeftLowerHand"/>
                     <geom quat="1 0 0 1" class="collision" mesh="LeftLowerHand"/>
-                    <camera name="wrist_cam_left" pos="0 -0.0824748 -0.0095955" mode="fixed" euler="2.70525955359 0 0"
+                    <site name="left/tcp" type="sphere" pos="-0.018985 0.034878 0.0055" size="0.006" rgba="0.1 1 0.35 1"/>
+                    <camera name="wrist_cam_left" pos="-0.018985 0.034878 0.0055" mode="fixed" euler="2.70525955359 0 0"
                             focal="1.93e-3 1.93e-3" resolution="1280 720" sensorsize="3896e-6 2140e-6"/>
                 </body>
               </body>
@@ -177,7 +178,8 @@
                 <joint name="right/R_Hand" class="R_Hand" axis = "1 0 0"/>
                   <geom quat="1 0 0 1" class="visual" mesh="RightLowerHand"/>
                   <geom quat="1 0 0 1" class="collision" mesh="RightLowerHand"/>
-                  <camera name="wrist_cam_right" pos="0 -0.0824748 -0.0095955" mode="fixed" euler="2.70525955359 0 0"
+                  <site name="right/tcp" type="sphere" pos="-0.018985 0.034878 -0.0055" size="0.006" rgba="0.1 1 0.35 1"/>
+                  <camera name="wrist_cam_right" pos="-0.018985 0.034878 -0.0055" mode="fixed" euler="2.70525955359 0 0"
                           focal="1.93e-3 1.93e-3" resolution="1280 720" sensorsize="3896e-6 2140e-6"/>
               </body>
             </body>
