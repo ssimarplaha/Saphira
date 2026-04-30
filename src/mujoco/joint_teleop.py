@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import struct
 import sys
 import threading
 import time
 import webbrowser
+import zlib
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
@@ -36,12 +38,17 @@ DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 STATE_PATH = DATA_DIR / "joint_teleop_state.json"
 HISTORY_PATH = DATA_DIR / "joint_teleop_history.jsonl"
 COMMAND_PATH = DATA_DIR / "joint_teleop_command.json"
+VIEW_FRAME_PATH = DATA_DIR / "mujoco_view.png"
 DEFAULT_STEP = 0.05
 MIN_STEP = 0.005
 DEFAULT_SMOOTHING = 0.0
 DEFAULT_TELEMETRY_HZ = 20.0
 DEFAULT_DASHBOARD_HOST = "127.0.0.1"
 DEFAULT_DASHBOARD_PORT = 8765
+DEFAULT_VIEWER_MODE = "browser"
+DEFAULT_BROWSER_VIEW_WIDTH = 960
+DEFAULT_BROWSER_VIEW_HEIGHT = 720
+DEFAULT_BROWSER_VIEW_FPS = 24.0
 WINDOW_WIDTH = 1400
 WINDOW_HEIGHT = 1000
 MAX_FRAME_DT = 0.05
@@ -121,6 +128,37 @@ def start_dashboard_server(
     return server, url
 
 
+def encode_png_rgb(rgb: np.ndarray) -> bytes:
+    if rgb.ndim != 3 or rgb.shape[2] != 3:
+        raise ValueError("PNG encoding requires an RGB image array.")
+
+    height, width, _channels = rgb.shape
+    rows = []
+    for row_index in range(height):
+        rows.append(b"\x00" + np.ascontiguousarray(rgb[row_index]).tobytes())
+    raw = b"".join(rows)
+
+    def chunk(chunk_type: bytes, payload: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(payload))
+            + chunk_type
+            + payload
+            + struct.pack(">I", zlib.crc32(chunk_type + payload) & 0xFFFFFFFF)
+        )
+
+    return b"".join(
+        (
+            b"\x89PNG\r\n\x1a\n",
+            chunk(
+                b"IHDR",
+                struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0),
+            ),
+            chunk(b"IDAT", zlib.compress(raw, level=1)),
+            chunk(b"IEND", b""),
+        )
+    )
+
+
 class JointTeleop:
     def __init__(
         self,
@@ -128,12 +166,28 @@ class JointTeleop:
         step: float,
         smoothing: float,
         telemetry_hz: float,
+        viewer_mode: str,
+        browser_view_width: int,
+        browser_view_height: int,
+        browser_view_fps: float,
         hardware_bridge: ArduinoPwmBridge | None = None,
     ) -> None:
         self.model_path = model_path
         self.step = max(step, MIN_STEP)
         self.smoothing = max(smoothing, 0.0)
         self.telemetry_interval = 1.0 / max(telemetry_hz, 1.0)
+        self.viewer_mode = (
+            viewer_mode
+            if viewer_mode in ("browser", "native", "both", "none")
+            else DEFAULT_VIEWER_MODE
+        )
+        self.native_view_enabled = self.viewer_mode in ("native", "both")
+        self.browser_view_enabled = self.viewer_mode in ("browser", "both")
+        self.rendering_enabled = self.viewer_mode != "none"
+        self.browser_view_width = max(int(browser_view_width), 240)
+        self.browser_view_height = max(int(browser_view_height), 180)
+        self.browser_view_interval = 1.0 / max(browser_view_fps, 1.0)
+        self.last_browser_view_frame_time = 0.0
         self.hardware_bridge = hardware_bridge
 
         self.model = mujoco.MjModel.from_xml_path(str(model_path))
@@ -177,6 +231,7 @@ class JointTeleop:
         mujoco.mj_forward(self.model, self.data)
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         HISTORY_PATH.write_text("", encoding="utf-8")
+        self.clear_browser_view_frame()
         self.last_command_id = self.current_command_id()
         self.last_command_mtime_ns = self.current_command_mtime_ns()
         self.last_telemetry_time = 0.0
@@ -193,6 +248,18 @@ class JointTeleop:
         self.button_middle = False
         self.last_x = 0.0
         self.last_y = 0.0
+
+    def clear_browser_view_frame(self) -> None:
+        for path in (VIEW_FRAME_PATH, VIEW_FRAME_PATH.with_suffix(".tmp")):
+            try:
+                path.unlink()
+            except FileNotFoundError:
+                pass
+
+    def write_browser_view_frame(self, rgb: np.ndarray) -> None:
+        frame_tmp_path = VIEW_FRAME_PATH.with_suffix(".tmp")
+        frame_tmp_path.write_bytes(encode_png_rgb(rgb))
+        frame_tmp_path.replace(VIEW_FRAME_PATH)
 
     def build_tcp_joint_cache(self) -> dict[str, list[tuple[int, int, int]]]:
         cache: dict[str, list[tuple[int, int, int]]] = {}
@@ -320,15 +387,23 @@ class JointTeleop:
         return delta
 
     def print_help(self) -> None:
-        print("\nManual joint controls")
-        print("  N / B         : select next or previous joint")
-        print("  K / J         : increase or decrease selected joint")
-        print("  U / D         : double or halve the step size")
-        print("  P             : print current joint values")
-        print("  R             : reset to the initial pose")
-        print("  Q or Esc      : quit")
-        print("  Mouse drag    : rotate, pan, zoom camera")
-        print("  Mouse wheel   : zoom camera\n")
+        if self.native_view_enabled:
+            print("\nManual joint controls")
+            print("  N / B         : select next or previous joint")
+            print("  K / J         : increase or decrease selected joint")
+            print("  U / D         : double or halve the step size")
+            print("  P             : print current joint values")
+            print("  R             : reset to the initial pose")
+            print("  Q or Esc      : quit")
+            print("  Mouse drag    : rotate, pan, zoom camera")
+            print("  Mouse wheel   : zoom camera")
+        else:
+            print("\nDashboard controls")
+            print("  Use the browser dashboard for joint, TCP, and Co-Bot control.")
+            print("  Press Ctrl+C in this terminal to stop teleop.")
+        if self.browser_view_enabled:
+            print("  Browser view  : live MuJoCo render in the dashboard")
+        print("")
 
     def print_selected_joint(self) -> None:
         joint_id = self.joint_id()
@@ -395,6 +470,15 @@ class JointTeleop:
             "timestamp": time.time(),
             "event": event,
             "model_path": str(self.model_path),
+            "view": {
+                "mode": self.viewer_mode,
+                "browser_enabled": self.browser_view_enabled,
+                "native_enabled": self.native_view_enabled,
+                "frame_url": "/api/view/frame.png",
+                "width": self.browser_view_width,
+                "height": self.browser_view_height,
+                "fps": 1.0 / self.browser_view_interval,
+            },
             "step": self.step,
             "smoothing": self.smoothing,
             "playback": {
@@ -1052,10 +1136,19 @@ class JointTeleop:
         if not glfw.init():
             raise RuntimeError("Could not initialize GLFW")
 
-        glfw.window_hint(glfw.DOUBLEBUFFER, glfw.TRUE)
+        glfw.window_hint(
+            glfw.DOUBLEBUFFER,
+            glfw.TRUE if self.native_view_enabled else glfw.FALSE,
+        )
+        glfw.window_hint(
+            glfw.VISIBLE,
+            glfw.TRUE if self.native_view_enabled else glfw.FALSE,
+        )
+        window_width = WINDOW_WIDTH if self.native_view_enabled else self.browser_view_width
+        window_height = WINDOW_HEIGHT if self.native_view_enabled else self.browser_view_height
         self.window = glfw.create_window(
-            WINDOW_WIDTH,
-            WINDOW_HEIGHT,
+            window_width,
+            window_height,
             "Athena Joint Teleop",
             None,
             None,
@@ -1065,7 +1158,7 @@ class JointTeleop:
             raise RuntimeError("Could not create GLFW window")
 
         glfw.make_context_current(self.window)
-        glfw.swap_interval(1)
+        glfw.swap_interval(1 if self.native_view_enabled else 0)
 
         glfw.set_key_callback(self.window, self.key_callback)
         glfw.set_mouse_button_callback(self.window, self.mouse_button_callback)
@@ -1091,7 +1184,13 @@ class JointTeleop:
         self.camera.lookat[2] = 0.0
 
     def render_frame(self) -> None:
+        if self.window is None:
+            return
+
         fb_width, fb_height = glfw.get_framebuffer_size(self.window)
+        if fb_width <= 0 or fb_height <= 0:
+            return
+
         viewport = mujoco.MjrRect(0, 0, fb_width, fb_height)
 
         mujoco.mjv_updateScene(
@@ -1104,10 +1203,29 @@ class JointTeleop:
             self.scene,
         )
         mujoco.mjr_render(viewport, self.scene, self.context)
-        glfw.swap_buffers(self.window)
+
+        now = time.monotonic()
+        if (
+            self.browser_view_enabled
+            and now - self.last_browser_view_frame_time >= self.browser_view_interval
+        ):
+            rgb = np.empty((fb_height, fb_width, 3), dtype=np.uint8)
+            depth = np.empty((fb_height, fb_width), dtype=np.float32)
+            mujoco.mjr_readPixels(rgb, depth, viewport, self.context)
+            self.write_browser_view_frame(np.flipud(rgb))
+            self.last_browser_view_frame_time = now
+
+        if self.native_view_enabled:
+            glfw.swap_buffers(self.window)
+
+    def should_keep_running(self) -> bool:
+        if self.native_view_enabled and self.window is not None:
+            return not glfw.window_should_close(self.window)
+        return True
 
     def run(self) -> None:
-        self.setup_window()
+        if self.rendering_enabled:
+            self.setup_window()
         self.apply_pose()
         self.print_help()
         self.print_selected_joint()
@@ -1116,7 +1234,7 @@ class JointTeleop:
 
         try:
             last_frame_time = time.monotonic()
-            while not glfw.window_should_close(self.window):
+            while self.should_keep_running():
                 now = time.monotonic()
                 dt = now - last_frame_time
                 last_frame_time = now
@@ -1126,11 +1244,14 @@ class JointTeleop:
                 if pose_changed:
                     self.export_motion_snapshot_if_due("smooth_move")
 
-                glfw.poll_events()
-                self.render_frame()
+                if self.rendering_enabled:
+                    glfw.poll_events()
+                    self.render_frame()
                 time.sleep(0.01)
         finally:
-            glfw.terminate()
+            if self.window is not None:
+                glfw.destroy_window(self.window)
+                glfw.terminate()
 
         print("Program ended.")
 
@@ -1165,6 +1286,43 @@ def parse_args() -> argparse.Namespace:
         type=float,
         default=DEFAULT_TELEMETRY_HZ,
         help=f"Dashboard telemetry export rate while moving (default: {DEFAULT_TELEMETRY_HZ}).",
+    )
+    parser.add_argument(
+        "--viewer",
+        choices=("browser", "native", "both", "none"),
+        default=DEFAULT_VIEWER_MODE,
+        help=(
+            "Where to render MuJoCo. Use browser for the dashboard viewport, "
+            "native for the original desktop window, both for both views, or none "
+            f"for telemetry-only simulation (default: {DEFAULT_VIEWER_MODE})."
+        ),
+    )
+    parser.add_argument(
+        "--browser-view-width",
+        type=int,
+        default=DEFAULT_BROWSER_VIEW_WIDTH,
+        help=(
+            "Browser MuJoCo frame width in pixels "
+            f"(default: {DEFAULT_BROWSER_VIEW_WIDTH})."
+        ),
+    )
+    parser.add_argument(
+        "--browser-view-height",
+        type=int,
+        default=DEFAULT_BROWSER_VIEW_HEIGHT,
+        help=(
+            "Browser MuJoCo frame height in pixels "
+            f"(default: {DEFAULT_BROWSER_VIEW_HEIGHT})."
+        ),
+    )
+    parser.add_argument(
+        "--browser-view-fps",
+        type=float,
+        default=DEFAULT_BROWSER_VIEW_FPS,
+        help=(
+            "Maximum browser MuJoCo frame export rate "
+            f"(default: {DEFAULT_BROWSER_VIEW_FPS})."
+        ),
     )
     parser.add_argument(
         "--dashboard",
@@ -1269,6 +1427,10 @@ def main() -> None:
             step=args.step,
             smoothing=args.smoothing,
             telemetry_hz=args.telemetry_hz,
+            viewer_mode=args.viewer,
+            browser_view_width=args.browser_view_width,
+            browser_view_height=args.browser_view_height,
+            browser_view_fps=args.browser_view_fps,
             hardware_bridge=hardware_bridge,
         ).run()
     finally:

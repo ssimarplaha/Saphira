@@ -22,15 +22,18 @@
       * { box-sizing: border-box; }
       body {
         margin: 0;
+        min-height: 100dvh;
         font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         background: var(--bg);
         color: var(--text);
+        overflow-x: hidden;
       }
 
       .shell {
-        max-width: 1600px;
-        margin: 0 auto;
-        padding: 128px 24px 24px;
+        width: 100%;
+        min-height: 100dvh;
+        margin: 0;
+        padding: 128px clamp(16px, 1.4vw, 28px) 24px;
       }
 
       .brandbar {
@@ -109,7 +112,14 @@
         min-width: 0;
         flex-direction: column;
         align-items: flex-start;
+        justify-content: center;
         gap: 9px;
+        min-height: 82px;
+        padding: 12px 18px;
+        border: 1px solid rgba(231, 237, 242, 0.34);
+        border-radius: 8px;
+        background: linear-gradient(135deg, rgba(231, 237, 242, 0.08), rgba(62, 207, 142, 0.06));
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 28px rgba(0, 0, 0, 0.18);
       }
 
       .brand-subtitle {
@@ -146,6 +156,188 @@
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       }
 
+      .workspace-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(420px, 44vw, 920px);
+        gap: 16px;
+        align-items: start;
+        margin-bottom: 16px;
+        transition: grid-template-columns 720ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .control-stack,
+      .joint-control-grid {
+        display: grid;
+        gap: 16px;
+        min-width: 0;
+      }
+
+      body.sim-view-collapsed .workspace-grid {
+        grid-template-columns: minmax(0, 1fr) 96px;
+      }
+
+      .sim-view-panel {
+        position: sticky;
+        top: 112px;
+        min-height: 0;
+        min-width: 0;
+        overflow: hidden;
+        transition:
+          min-height 720ms cubic-bezier(0.22, 1, 0.36, 1),
+          padding 720ms cubic-bezier(0.22, 1, 0.36, 1),
+          background-color 420ms ease,
+          border-color 420ms ease;
+      }
+
+      body.sim-view-collapsed .sim-view-panel {
+        min-height: min(760px, calc(100dvh - 144px));
+        padding: 14px 10px;
+      }
+
+      .sim-view-panel .panel-header {
+        flex-wrap: wrap;
+        min-height: 0;
+        transition:
+          min-height 720ms cubic-bezier(0.22, 1, 0.36, 1),
+          margin-bottom 620ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      body.sim-view-collapsed .sim-view-panel .panel-header {
+        min-height: calc(min(760px, calc(100dvh - 144px)) - 28px);
+        align-items: center;
+        flex-direction: column;
+        justify-content: space-between;
+        margin-bottom: 0;
+      }
+
+      .sim-view-heading {
+        min-width: 0;
+        transition:
+          opacity 340ms ease,
+          transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      body.sim-view-collapsed .sim-view-heading {
+        align-items: center;
+        display: flex;
+        flex-direction: column;
+        order: 2;
+        transform: none;
+      }
+
+      .sim-view-title-stack {
+        display: none;
+      }
+
+      body.sim-view-collapsed .sim-view-heading .panel-title {
+        font-size: 18px;
+        line-height: 0.92;
+      }
+
+      body.sim-view-collapsed .sim-view-heading .panel-note {
+        display: none;
+      }
+
+      body.sim-view-collapsed .sim-view-title-full {
+        display: none;
+      }
+
+      body.sim-view-collapsed .sim-view-title-stack {
+        display: grid;
+        gap: 1px;
+        justify-items: center;
+      }
+
+      body.sim-view-collapsed .sim-view-title-stack .word-gap {
+        margin-top: 9px;
+      }
+
+      .sim-view-frame {
+        position: relative;
+        overflow: hidden;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background:
+          linear-gradient(135deg, rgba(62, 207, 142, 0.08), transparent 42%),
+          linear-gradient(315deg, rgba(88, 166, 255, 0.1), transparent 48%),
+          #070a0d;
+        max-height: 72vh;
+        opacity: 1;
+        transform: scaleY(1);
+        transform-origin: top right;
+        transition:
+          max-height 720ms cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 360ms ease,
+          transform 720ms cubic-bezier(0.22, 1, 0.36, 1),
+          border-color 420ms ease;
+      }
+
+      body.sim-view-collapsed .sim-view-frame {
+        max-height: 0;
+        opacity: 0;
+        pointer-events: none;
+        transform: scaleY(0.78);
+        border-color: transparent;
+      }
+
+      .sim-view-image {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #05070a;
+        transform: translateZ(0);
+        z-index: 1;
+      }
+
+      .sim-view-image.is-active {
+        z-index: 2;
+      }
+
+      .sim-view-placeholder {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        color: var(--muted);
+        font-size: 13px;
+        text-align: center;
+        z-index: 3;
+      }
+
+      .sim-view-placeholder[hidden] {
+        display: none;
+      }
+
+      .sim-view-meta {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+        max-height: 92px;
+        opacity: 1;
+        overflow: hidden;
+        transform: translateY(0);
+        transition:
+          max-height 640ms cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 300ms ease,
+          margin-top 640ms cubic-bezier(0.22, 1, 0.36, 1),
+          transform 640ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      body.sim-view-collapsed .sim-view-meta {
+        max-height: 0;
+        margin-top: 0;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(-8px);
+      }
+
       .panel {
         padding: 16px;
       }
@@ -156,6 +348,51 @@
         justify-content: space-between;
         gap: 12px;
         margin-bottom: 14px;
+      }
+
+      .dashboard-top-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        transition:
+          gap 720ms cubic-bezier(0.22, 1, 0.36, 1),
+          transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      body.sim-view-collapsed .dashboard-top-actions {
+        align-items: center;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        order: 1;
+        width: 100%;
+      }
+
+      body.sim-view-collapsed .view-toggle-button {
+        order: -1;
+      }
+
+      body.sim-view-collapsed .sim-view-panel .mode-tabs {
+        flex-direction: column;
+        order: 1;
+        width: 42px;
+      }
+
+      body.sim-view-collapsed .sim-view-panel .mode-tab {
+        min-height: 62px;
+        padding: 10px 7px;
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
+      }
+
+      body.sim-view-collapsed .sim-view-panel .command-button:not(.view-toggle-button) {
+        min-height: 96px;
+        order: 2;
+        padding: 12px 8px;
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
       }
 
       .panel-title {
@@ -198,6 +435,64 @@
         background: rgba(62, 207, 142, 0.12);
       }
 
+      .view-toggle-button {
+        display: inline-grid;
+        width: 40px;
+        height: 34px;
+        min-width: 40px;
+        place-items: center;
+        padding: 0;
+      }
+
+      .view-toggle-icon {
+        position: relative;
+        display: block;
+        width: 19px;
+        height: 15px;
+        border: 1px solid currentColor;
+        border-radius: 3px;
+        color: currentColor;
+      }
+
+      .view-toggle-icon::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 5px;
+        bottom: 0;
+        width: 1px;
+        background: currentColor;
+        opacity: 0.55;
+      }
+
+      .view-toggle-icon::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        right: 2px;
+        bottom: 3px;
+        width: 3px;
+        border-radius: 1px;
+        background: currentColor;
+        opacity: 0.7;
+      }
+
+      body.sim-view-collapsed .view-toggle-button {
+        border-color: rgba(62, 207, 142, 0.55);
+        background: rgba(62, 207, 142, 0.12);
+        color: var(--text);
+      }
+
+      body.sim-view-collapsed .view-toggle-icon::before {
+        right: auto;
+        left: 5px;
+      }
+
+      body.sim-view-collapsed .view-toggle-icon::after {
+        right: auto;
+        left: 2px;
+      }
+
       .command-button.toggle.active {
         border-color: rgba(88, 166, 255, 0.7);
         background: rgba(88, 166, 255, 0.14);
@@ -211,10 +506,6 @@
       .command-button.danger {
         border-color: rgba(239, 107, 115, 0.48);
         background: rgba(239, 107, 115, 0.1);
-      }
-
-      .mode-panel {
-        margin-bottom: 16px;
       }
 
       .mode-tabs,
@@ -253,7 +544,7 @@
 
       .tcp-grid {
         display: grid;
-        grid-template-columns: minmax(320px, 0.9fr) minmax(320px, 1.1fr);
+        grid-template-columns: minmax(0, 0.9fr) minmax(300px, 1.1fr);
         gap: 16px;
         margin-bottom: 16px;
       }
@@ -377,7 +668,7 @@
 
       .cobot-grid {
         display: grid;
-        grid-template-columns: minmax(420px, 1.4fr) minmax(320px, 0.6fr);
+        grid-template-columns: minmax(0, 1.4fr) minmax(300px, 0.6fr);
         gap: 16px;
         margin-bottom: 16px;
       }
@@ -1065,9 +1356,14 @@
       @media (max-width: 1100px) {
         .cobot-grid,
         .tcp-grid,
+        .workspace-grid,
         .grid-2,
         .grid-2.equal {
           grid-template-columns: 1fr;
+        }
+
+        .sim-view-panel {
+          position: static;
         }
       }
 
@@ -1092,6 +1388,7 @@
         .cobot-record-actions,
         .cobot-safety-readout,
         .cobot-teach-grid,
+        .sim-view-meta,
         .tcp-pad-wrap,
         .tcp-readout,
         .range-row {
@@ -1128,6 +1425,11 @@
           font-size: 28px;
         }
 
+        .brand-product {
+          min-height: 62px;
+          padding: 10px 14px;
+        }
+
         .brand-accent-line {
           width: 112px;
         }
@@ -1162,20 +1464,6 @@
           <div class="brand-product">
             <div class="brand-subtitle">Saphira</div>
             <div class="brand-accent-line" aria-hidden="true"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel mode-panel">
-        <div class="panel-header">
-          <div>
-            <div class="panel-title">Control Mode</div>
-            <div class="panel-note" id="modeNote">Joint sliders</div>
-          </div>
-          <div class="mode-tabs" role="tablist" aria-label="Control mode">
-            <button class="mode-tab active" id="jointModeButton" type="button" onclick="setControlMode('joint')">Joint</button>
-            <button class="mode-tab" id="tcpModeButton" type="button" onclick="setControlMode('tcp')">TCP</button>
-            <button class="mode-tab" id="coBotModeButton" type="button" onclick="setControlMode('cobot')">Co-Bot</button>
           </div>
         </div>
       </div>
@@ -1220,6 +1508,8 @@
         <div class="position-list" id="savedPositionsList"></div>
       </div>
 
+      <div class="workspace-grid">
+        <div class="control-stack">
       <div class="mode-content" id="tcpModePanel" hidden>
         <div class="tcp-grid">
           <div class="panel">
@@ -1522,25 +1812,7 @@
         </div>
       </div>
 
-      <div class="grid-2 equal">
-        <div class="panel">
-          <div class="panel-header">
-            <div class="panel-title">All Joint History</div>
-            <div class="panel-note" id="overviewNote">Session trace</div>
-          </div>
-          <canvas id="overviewChart" width="900" height="320"></canvas>
-          <div class="legend" id="legend"></div>
-        </div>
-        <div class="panel">
-          <div class="panel-header">
-            <div class="panel-title">Selected Joint History</div>
-            <div class="panel-note" id="detailNote">Current session</div>
-          </div>
-          <canvas id="detailChart" width="900" height="320"></canvas>
-        </div>
-      </div>
-
-      <div class="grid-2 mode-content" id="jointModePanel">
+      <div class="joint-control-grid mode-content" id="jointModePanel">
         <div class="panel">
           <div class="panel-header">
             <div>
@@ -1559,6 +1831,104 @@
           <div id="tableWrap"></div>
         </div>
       </div>
+
+        </div>
+
+        <div class="panel sim-view-panel">
+          <div class="panel-header">
+            <div class="sim-view-heading">
+              <div class="panel-title sim-view-title" aria-label="Saphira Viewer">
+                <span class="sim-view-title-full">Saphira Viewer</span>
+                <span class="sim-view-title-stack" aria-hidden="true">
+                  <span>S</span>
+                  <span>a</span>
+                  <span>p</span>
+                  <span>h</span>
+                  <span>i</span>
+                  <span>r</span>
+                  <span>a</span>
+                  <span class="word-gap">V</span>
+                  <span>i</span>
+                  <span>e</span>
+                  <span>w</span>
+                  <span>e</span>
+                  <span>r</span>
+                </span>
+              </div>
+              <div class="panel-note">
+                <span id="simViewStatus">Waiting for frame</span>
+                <span aria-hidden="true"> / </span>
+                <span id="modeNote">Joint sliders</span>
+              </div>
+            </div>
+            <div class="dashboard-top-actions">
+              <div class="mode-tabs" role="tablist" aria-label="Control mode">
+                <button class="mode-tab active" id="jointModeButton" type="button" onclick="setControlMode('joint')">Joint</button>
+                <button class="mode-tab" id="tcpModeButton" type="button" onclick="setControlMode('tcp')">TCP</button>
+                <button class="mode-tab" id="coBotModeButton" type="button" onclick="setControlMode('cobot')">Co-Bot</button>
+              </div>
+              <button class="command-button" type="button" onclick="sendResetCommand()">Reset Pose</button>
+              <button
+                class="command-button view-toggle-button"
+                id="simViewToggleButton"
+                type="button"
+                aria-label="Hide MuJoCo view"
+                aria-pressed="false"
+                title="Hide MuJoCo view"
+                onclick="toggleSimViewPanel()"
+              >
+                <span class="view-toggle-icon" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+          <div class="sim-view-frame">
+            <img
+              class="sim-view-image"
+              data-sim-view-slot="0"
+              alt="Live MuJoCo simulation"
+              decoding="async"
+            >
+            <img
+              class="sim-view-image"
+              data-sim-view-slot="1"
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+            >
+            <div class="sim-view-placeholder" id="simViewPlaceholder">
+              Waiting for MuJoCo frame
+            </div>
+          </div>
+          <div class="sim-view-meta">
+            <div class="tcp-stat">
+              <div class="tcp-stat-label">Mode</div>
+              <div class="tcp-stat-value" id="simViewMode">Browser</div>
+            </div>
+            <div class="tcp-stat">
+              <div class="tcp-stat-label">Updated</div>
+              <div class="tcp-stat-value" id="simViewUpdated">-</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2 equal">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">All Joint History</div>
+            <div class="panel-note" id="overviewNote">Session trace</div>
+          </div>
+          <canvas id="overviewChart" width="900" height="320"></canvas>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Selected Joint History</div>
+            <div class="panel-note" id="detailNote">Current session</div>
+          </div>
+          <canvas id="detailChart" width="900" height="320"></canvas>
+        </div>
+      </div>
     </div>
 
     <script>
@@ -1568,6 +1938,7 @@
       ];
 
       const SAVED_POSITIONS_KEY = "openaxisSavedPositions";
+      const SIM_VIEW_PANEL_KEY = "openaxisSimViewPanelVisible";
       const state = {
         current: null,
         history: [],
@@ -1587,6 +1958,8 @@
         coBotCommandState: "Idle",
         coBotRecording: false,
         coBotPath: [],
+        simViewBrowserEnabled: true,
+        simViewPanelVisible: loadSimViewPanelVisible(),
       };
       const COMMAND_THROTTLE_MS = 16;
       const TCP_COMMAND_MS = 50;
@@ -1612,6 +1985,8 @@
         right: [0.068, -0.0004, 0.245],
       };
       const HISTORY_REFRESH_MS = 100;
+      const SIM_VIEW_REFRESH_MS = 45;
+      const SIM_VIEW_ERROR_RETRY_MS = 260;
       const PLAYBACK_SPEED_THROTTLE_MS = 120;
       const TCP_JOYSTICK_DEADBAND = 0.08;
       const TCP_LINEAR_SPEED_RANGE = { min: 0.005, max: 0.08, step: 0.005 };
@@ -1652,6 +2027,12 @@
       let commandSequence = 0;
       let lastHistoryRefreshAt = 0;
       let lastHistorySignature = "";
+      let simViewHadFrame = false;
+      let simViewFramePending = false;
+      let simViewFrameTimer = null;
+      let simViewLastFrameRequestAt = 0;
+      let simViewActiveImageIndex = 0;
+      let simViewObjectUrls = ["", ""];
       let playbackSpeedTimer = null;
       const BRAND_HIDE_SCROLL_Y = 120;
       const BRAND_REVEAL_DELTA = 10;
@@ -1713,6 +2094,194 @@
       function formatTime(ts) {
         if (!ts) return "No data yet";
         return new Date(ts * 1000).toLocaleTimeString();
+      }
+
+      function setSimViewStatus(message) {
+        const statusEl = document.getElementById("simViewStatus");
+        if (statusEl) statusEl.textContent = message;
+      }
+
+      function shouldRefreshSimView() {
+        return state.simViewPanelVisible && state.simViewBrowserEnabled;
+      }
+
+      function clearSimViewFrameTimer() {
+        if (simViewFrameTimer === null) return;
+        window.clearTimeout(simViewFrameTimer);
+        simViewFrameTimer = null;
+      }
+
+      function scheduleSimViewFrame(delay = SIM_VIEW_REFRESH_MS) {
+        clearSimViewFrameTimer();
+        if (!shouldRefreshSimView()) return;
+        simViewFrameTimer = window.setTimeout(refreshSimViewFrame, Math.max(delay, 0));
+      }
+
+      function getSimViewImages() {
+        return Array.from(document.querySelectorAll(".sim-view-image"));
+      }
+
+      function handleSimViewLoad() {
+        const placeholder = document.getElementById("simViewPlaceholder");
+        simViewFramePending = false;
+        if (placeholder) placeholder.hidden = true;
+        simViewHadFrame = true;
+        setSimViewStatus("Live browser view");
+        scheduleSimViewFrame();
+      }
+
+      function handleSimViewError() {
+        const placeholder = document.getElementById("simViewPlaceholder");
+        simViewFramePending = false;
+        if (!simViewHadFrame) {
+          getSimViewImages().forEach((image) => image.classList.remove("is-active"));
+        }
+        if (placeholder) {
+          placeholder.hidden = simViewHadFrame;
+          placeholder.textContent = simViewHadFrame
+            ? "Waiting for next MuJoCo frame"
+            : "Waiting for MuJoCo frame";
+        }
+        setSimViewStatus(simViewHadFrame ? "Frame paused" : "Waiting for frame");
+        scheduleSimViewFrame(SIM_VIEW_ERROR_RETRY_MS);
+      }
+
+      function decodeSimViewImage(image) {
+        if (typeof image.decode === "function") {
+          return image.decode();
+        }
+        if (image.complete && image.naturalWidth > 0) {
+          return Promise.resolve();
+        }
+        return new Promise((resolve, reject) => {
+          image.onload = resolve;
+          image.onerror = reject;
+        });
+      }
+
+      async function setSimViewFrameSource(objectUrl) {
+        const images = getSimViewImages();
+        if (images.length === 0) return false;
+        const nextIndex = simViewHadFrame ? 1 - simViewActiveImageIndex : 0;
+        const nextImage = images[nextIndex] || images[0];
+        const previousObjectUrl = simViewObjectUrls[nextIndex] || "";
+        nextImage.src = objectUrl;
+        await decodeSimViewImage(nextImage);
+        await new Promise((resolve) => window.requestAnimationFrame(resolve));
+        images.forEach((image, index) => {
+          const active = index === nextIndex;
+          image.classList.toggle("is-active", active);
+          image.setAttribute("aria-hidden", String(!active));
+        });
+        simViewObjectUrls[nextIndex] = objectUrl;
+        simViewActiveImageIndex = nextIndex;
+        if (previousObjectUrl) {
+          URL.revokeObjectURL(previousObjectUrl);
+        }
+        handleSimViewLoad();
+        return true;
+      }
+
+      async function refreshSimViewFrame() {
+        simViewFrameTimer = null;
+        if (!shouldRefreshSimView()) return;
+        if (getSimViewImages().length === 0 || simViewFramePending) return;
+        const now = performance.now();
+        const waitMs = SIM_VIEW_REFRESH_MS - (now - simViewLastFrameRequestAt);
+        if (waitMs > 0) {
+          scheduleSimViewFrame(waitMs);
+          return;
+        }
+        simViewFramePending = true;
+        simViewLastFrameRequestAt = now;
+        let objectUrl = "";
+        try {
+          const response = await fetch(`/api/view/frame.png?t=${Date.now()}`, { cache: "no-store" });
+          if (!response.ok) throw new Error("MuJoCo frame unavailable");
+          const blob = await response.blob();
+          if (!blob.size) throw new Error("MuJoCo frame is empty");
+          objectUrl = URL.createObjectURL(blob);
+          if (!shouldRefreshSimView()) {
+            URL.revokeObjectURL(objectUrl);
+            simViewFramePending = false;
+            return;
+          }
+          if (await setSimViewFrameSource(objectUrl)) {
+            objectUrl = "";
+          }
+        } catch (_error) {
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          handleSimViewError();
+        }
+      }
+
+      function updateSimViewPanelVisibility() {
+        document.body.classList.toggle("sim-view-collapsed", !state.simViewPanelVisible);
+        const panel = document.querySelector(".sim-view-panel");
+        const button = document.getElementById("simViewToggleButton");
+        if (panel) panel.removeAttribute("aria-hidden");
+        if (button) {
+          const label = state.simViewPanelVisible ? "Hide MuJoCo view" : "Show MuJoCo view";
+          button.setAttribute("aria-label", label);
+          button.setAttribute("aria-pressed", String(!state.simViewPanelVisible));
+          button.title = label;
+        }
+        if (state.simViewPanelVisible) {
+          scheduleSimViewFrame(0);
+        } else {
+          clearSimViewFrameTimer();
+        }
+      }
+
+      function toggleSimViewPanel() {
+        state.simViewPanelVisible = !state.simViewPanelVisible;
+        try {
+          localStorage.setItem(SIM_VIEW_PANEL_KEY, String(state.simViewPanelVisible));
+        } catch (_error) {
+          // Keep the toggle usable even when browser storage is unavailable.
+        }
+        updateSimViewPanelVisibility();
+      }
+
+      function renderSimViewTelemetry(current) {
+        const modeEl = document.getElementById("simViewMode");
+        const updatedEl = document.getElementById("simViewUpdated");
+        const view = current && current.view;
+        state.simViewBrowserEnabled = !view || Boolean(view.browser_enabled);
+        if (modeEl) {
+          if (view && view.native_enabled && view.browser_enabled) {
+            modeEl.textContent = "Browser + native";
+          } else if (view && view.browser_enabled) {
+            modeEl.textContent = "Browser";
+          } else if (view && view.native_enabled) {
+            modeEl.textContent = "Native only";
+          } else {
+            modeEl.textContent = "Waiting";
+          }
+        }
+        if (updatedEl) updatedEl.textContent = current ? formatTime(current.timestamp) : "-";
+        if (view && !view.browser_enabled) {
+          const placeholder = document.getElementById("simViewPlaceholder");
+          getSimViewImages().forEach((image) => {
+            image.classList.remove("is-active");
+            image.removeAttribute("src");
+          });
+          simViewObjectUrls.forEach((objectUrl) => {
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+          });
+          simViewObjectUrls = ["", ""];
+          simViewActiveImageIndex = 0;
+          simViewHadFrame = false;
+          simViewFramePending = false;
+          if (placeholder) {
+            placeholder.hidden = false;
+            placeholder.textContent = "Browser view disabled";
+          }
+          setSimViewStatus("Browser view disabled");
+          clearSimViewFrameTimer();
+        } else if (state.simViewPanelVisible) {
+          scheduleSimViewFrame(0);
+        }
       }
 
       function clampNumber(value, min, max) {
@@ -3403,6 +3972,14 @@
         }
       }
 
+      function loadSimViewPanelVisible() {
+        try {
+          return localStorage.getItem(SIM_VIEW_PANEL_KEY) !== "false";
+        } catch (_error) {
+          return true;
+        }
+      }
+
       function persistSavedPositions() {
         localStorage.setItem(SAVED_POSITIONS_KEY, JSON.stringify(state.savedPositions));
       }
@@ -3615,12 +4192,14 @@
         renderCoBotGripper(null);
         renderCoBotSafety(null);
         renderCoBotPathStatus();
+        renderSimViewTelemetry(null);
       }
 
       function renderSummary(current) {
         const selected = current.selected_joint;
         document.getElementById("overviewNote").textContent = `${state.history.length} snapshots`;
         document.getElementById("detailNote").textContent = selected.name;
+        renderSimViewTelemetry(current);
         renderPlaybackStatus(current);
         renderTcpReadout(current);
         renderTcpGripper(current);
@@ -3960,7 +4539,10 @@
       setCoBotSide("left");
       renderCoBotPathStatus();
       renderSavedPositions();
+      updateSimViewPanelVisibility();
+      renderSimViewTelemetry(null);
       refresh();
+      scheduleSimViewFrame(0);
       setInterval(refresh, 100);
       setInterval(drainCommandQueue, COMMAND_THROTTLE_MS);
       setInterval(sendTcpMotionIfActive, TCP_COMMAND_MS);

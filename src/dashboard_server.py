@@ -24,6 +24,7 @@ DATA_DIR = PROJECT_ROOT / "data"
 STATE_PATH = DATA_DIR / "joint_teleop_state.json"
 HISTORY_PATH = DATA_DIR / "joint_teleop_history.jsonl"
 COMMAND_PATH = DATA_DIR / "joint_teleop_command.json"
+VIEW_FRAME_PATH = DATA_DIR / "mujoco_view.png"
 MAX_HISTORY_READ_BYTES = 512 * 1024
 CLIENT_DISCONNECT_ERRORS = (BrokenPipeError, ConnectionAbortedError, ConnectionResetError)
 
@@ -88,6 +89,10 @@ class DashboardHandler(BaseHTTPRequestHandler):
             except ValueError:
                 limit = 240
             self.serve_json(read_history(limit))
+            return
+
+        if parsed.path == "/api/view/frame.png":
+            self.serve_file(VIEW_FRAME_PATH, "image/png")
             return
 
         if parsed.path == "/api/health":
