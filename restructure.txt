@@ -1,0 +1,381 @@
+# Athena Production Hardening Roadmap
+
+This roadmap replaces the earlier 8-phase rewrite plan with a practical,
+production-hardening sequence. The priority is to make the current system safer,
+faster, and easier to maintain before considering a larger transport or server
+rewrite.
+
+The current architecture is still intentionally file-backed:
+
+- Dashboard UI: `dashboard/index.html`
+- Dashboard server: `src/dashboard_server.py`
+- MuJoCo teleop loop: `src/mujoco/joint_teleop.py`
+- TCP kinematics: `src/kinematics/tcp_kinematics.py`
+- Arduino bridge: `src/hardware/arduino_pwm.py`
+- Model assets: `model/`
+- Runtime state: `data/joint_teleop_state.json`,
+  `data/joint_teleop_command.json`, and `data/joint_teleop_history.jsonl`
+- Current Arduino firmware path: `firmware/arduino/with_communication/with_communication.ino`
+
+Anything that does not exist today is marked as a future addition. Avoid
+referencing old or imagined folders unless the milestone explicitly creates
+them.
+
+## Current Assessment
+
+Athena is a strong robotics prototype with a clear data flow, working MuJoCo
+control loop, dashboard interaction, TCP jogging, playback, and a hardware
+bridge foundation. The main weakness is not the concept; it is that important
+runtime behavior is concentrated in a few large files without enough tests or
+guard rails.
+
+The immediate production risks are:
+
+- Hot-path allocations and repeated model lookups during live robot interaction.
+- Unbounded or repeatedly parsed file-backed telemetry/history.
+- A command API that accepts unbounded request bodies.
+- Dead command paths that can drift from the dashboard behavior.
+- A large browser dashboard that is difficult to test or safely modify.
+- Limited safety and observability for real hardware operation.
+
+Before changing performance-sensitive code, capture a small baseline so later
+work can prove it helped instead of only feeling cleaner.
+
+The practical direction is:
+
+1. Add verification first.
+2. Fix confirmed runtime bugs while behavior is still easy to compare.
+3. Package and split code only after tests protect the current behavior.
+4. Keep file-backed transport until the existing system is stable and measured.
+5. Treat WebSocket/FastAPI as an optional migration, not early cleanup.
+
+## Milestone 1 — Baseline Verification
+
+Goal: create a safety net without rewriting the app.
+
+Planned changes:
+
+- Add a future `tests/` directory with focused pytest coverage for:
+  - TCP kinematics smoke behavior.
+  - IK convergence on representative reachable targets.
+  - Clean failure on unreachable targets.
+  - Quaternion, rotation matrix, and orientation helpers.
+  - Arduino PWM calibration bounds and duplicate-channel validation.
+  - Dashboard server command normalization and bad-request handling.
+- Add a future `Makefile` with:
+  - `make test`
+  - `make lint`
+  - `make typecheck`
+  - `make check`
+- Extend `pyproject.toml` with lightweight pytest, ruff, and mypy settings.
+  Start with practical checks, not full strict mode.
+- Add a future `.github/workflows/ci.yml` that runs on Python versions supported
+  by `pyproject.toml`.
+- Record a baseline measurement note before optimization work starts. Use the
+  current `Docs/` folder until the docs rename happens. Capture at least:
+  - teleop loop frequency with `viewer="none"`
+  - `/api/history` response time and file size
+  - viewport encode time and frame size
+  - Co-Bot drag responsiveness
+  - dashboard refresh behavior during a simulated slow server response
+- Verify dependency compatibility instead of making stale claims. Prefer a
+  bounded NumPy range only after checking the target Python version and resolver
+  behavior.
+- Decide the dependency source of truth before changing pins:
+  - Short term: keep `requirements.txt` usable for simple installs.
+  - Medium term: make `pyproject.toml` the canonical project metadata.
+  - If both remain, document how they are synchronized.
+- Clean ignored local artifacts only after verifying whether they are tracked:
+  run `git ls-files` before using `git rm --cached`.
+
+Success criteria:
+
+- A clean checkout can install development dependencies.
+- `make check` runs tests plus lightweight lint/type checks locally.
+- CI runs the same checks.
+- Tests cover the riskiest kinematics, hardware calibration, and command
+  validation paths.
+- Baseline numbers are recorded before Milestone 2 changes begin.
+- The install instructions do not conflict between `requirements.txt` and
+  `pyproject.toml`.
+
+Risk:
+
+- Low behavior risk, but medium churn. Tooling and lint setup can create noisy
+  diffs, so keep this milestone focused and avoid broad autoformatting.
+
+## Milestone 2 — Confirmed Runtime Fixes
+
+Goal: fix known bugs and performance issues without moving major files.
+
+Planned changes:
+
+- Reuse the existing `self.ik_data` in the TCP delta path instead of allocating a
+  fresh `mujoco.MjData` during Co-Bot drag ticks.
+- Cache MuJoCo body IDs and joint IDs used by snapshot generation so
+  `build_arm_snapshot` does not repeatedly call `mj_name2id`.
+- Remove the dead `set_tcp_velocity` path end-to-end if no dashboard code sends
+  it:
+  - server normalization branch
+  - teleop dispatch branch
+  - teleop wrapper/handler
+- Add a hard request-size ceiling to `POST /api/command`.
+  Default target: 64 KB.
+- Replace the dashboard's re-entrant async `setInterval(refresh, 100)` with a
+  refresh loop that schedules the next run only after the current one finishes.
+- Bound history growth:
+  - Short term: rotate or truncate `data/joint_teleop_history.jsonl` after a
+    configured size.
+  - Prefer serving `/api/history` from a cached or in-memory ring buffer when
+    the producer/server ownership is ready.
+- Cache `/api/history` server reads by file mtime if the file-backed transport
+  remains in place.
+- Replace the pure Python PNG viewport path only after a small benchmark. JPEG
+  or MJPEG is likely better, but measure encode time and browser behavior before
+  changing the endpoint shape.
+- Keep file-backed command/state/history transport as the default in this
+  milestone.
+
+Success criteria:
+
+- Existing dashboard controls still work.
+- Co-Bot drag feels smoother and no longer allocates new MuJoCo data per tick.
+- History file growth is bounded.
+- `/api/command` rejects oversized bodies.
+- Dashboard refresh calls cannot pile up if the server stalls.
+- Removed dead code has no dashboard callers.
+- A stable checkpoint is created after this milestone, such as a tag or clearly
+  named branch, before larger package/dashboard refactors begin.
+
+Risk:
+
+- Low to medium. These are targeted changes, but they affect live interaction
+  paths, so test Joint, TCP, Co-Bot, playback, loop, and gripper behavior.
+
+Manual smoke checklist for this milestone:
+
+- Joint slider moves smoothly and telemetry updates live.
+- TCP jog works in linear and reorient modes.
+- Co-Bot direct drag follows pointer movement.
+- Co-Bot joint mode still respects its toggle.
+- Gripper buttons and slider still affect the correct hand joint.
+- Save, Play, Stop, Clear, speed, and Loop behavior still work.
+- Turning Loop off mid-run completes the current sequence before stopping.
+- Charts keep refreshing during interaction.
+
+## Milestone 3 — Package And CLI Structure
+
+Goal: make the Python code installable and easier to run without changing robot
+behavior.
+
+Planned changes:
+
+- Add future package path `src/athena/`.
+- Add future CLI entrypoint support:
+  - `python -m athena teleop`
+  - `python -m athena server`
+  - optional installed command: `athena`
+- Keep old script paths as thin compatibility shims for at least one milestone:
+  - `src/mujoco/joint_teleop.py`
+  - `src/dashboard_server.py`
+- Move imports gradually. Do not split every subsystem in the same change.
+- Move `Docs/` to `docs/` only when all references are updated:
+  - `pyproject.toml` readme path
+  - documentation links
+  - quick-start commands
+- Preserve file-backed runtime paths under `data/`.
+- Update docs to describe both old and new commands during the transition.
+
+Success criteria:
+
+- The old commands still work.
+- The new `python -m athena ...` commands work.
+- Tests pass through both the legacy entrypoints and the new package entrypoints
+  where practical.
+- Documentation points to the correct active paths.
+- Rollback is simple: compatibility shims can be kept and the old script entry
+  points can remain the documented fallback until the new CLI is proven.
+
+Risk:
+
+- Medium. Import path changes often create hidden breakage. Keep compatibility
+  shims until the modular split is complete.
+
+## Milestone 4 — Teleop Modularization
+
+Goal: shrink the MuJoCo teleop loop into focused modules after behavior is
+covered by tests.
+
+Future module shape:
+
+- `src/athena/teleop/runner.py`
+- `src/athena/teleop/snapshot.py`
+- `src/athena/teleop/command.py`
+- `src/athena/teleop/playback.py`
+- `src/athena/teleop/tcp_jog.py`
+- `src/athena/teleop/safety.py`
+- `src/athena/teleop/viewer/`
+
+Planned changes:
+
+- Extract snapshot building first, including cached body/joint IDs.
+- Extract command dispatch into a registry or dispatch table.
+- Extract playback state and loop behavior without changing saved-position
+  semantics.
+- Extract TCP jogging/direct TCP movement while preserving:
+  - ABB-style jog behavior.
+  - Co-Bot direct drag behavior.
+  - Gripper controls.
+  - Playback interruption behavior.
+- Extract viewer/frame export only after the viewport benchmark from Milestone 2.
+- Add a Python-side hardware watchdog design before enabling it against real
+  hardware. The Arduino-side timeout remains the last-resort safety layer, not
+  the only safety layer.
+
+Success criteria:
+
+- The orchestrator is smaller, but behavior is unchanged.
+- Each extracted module has focused tests or integration coverage.
+- Running teleop with `viewer="none"` works for smoke testing.
+- Hardware dry-run mode still reports expected commands.
+
+Risk:
+
+- Medium to high if done in one large PR. Ship this as several small changes:
+  snapshot first, command dispatch second, playback third, TCP fourth, viewer
+  last.
+
+## Milestone 5 — Dashboard Modularization
+
+Goal: make the dashboard maintainable without breaking controls.
+
+Future dashboard shape:
+
+- `dashboard/index.html` as a small shell.
+- Future `dashboard/styles/` split by concern.
+- Future `dashboard/src/` JavaScript modules for API, state, rendering,
+  controls, and utilities.
+- Optional future `dashboard/tsconfig.json` using `checkJs`.
+
+Planned changes:
+
+- Extract CSS first because it is the lowest-risk split.
+- Extract pure utilities next:
+  - formatting
+  - math
+  - DOM helpers
+  - HTML escaping
+- Extract API client code while keeping the same REST endpoints.
+- Extract render modules one dashboard area at a time:
+  - joints
+  - TCP
+  - Co-Bot
+  - playback
+  - charts
+  - simulated view
+- Preserve pointer behavior before optimizing render diffs:
+  - TCP joystick
+  - Co-Bot direct drag
+  - Co-Bot joint mode
+  - gripper slider/buttons
+- Replace full DOM rebuilds with keyed updates only after extraction makes the
+  behavior easier to test.
+- Add lightweight JS checking with `tsc --checkJs` or JSDoc once modules exist.
+
+Success criteria:
+
+- Dashboard looks and behaves the same.
+- Text and controls do not overlap on desktop or mobile.
+- Joint/TCP/Co-Bot/playback/gripper workflows pass manual smoke tests.
+- The dashboard no longer depends on one giant HTML file for all CSS and JS.
+- The old single-file dashboard can be restored or compared during the split
+  until each extracted area passes the manual smoke checklist.
+
+Risk:
+
+- Medium. Pointer and drag behavior is easy to regress. Use manual browser smoke
+  checks after each dashboard split.
+
+## Milestone 6 — Optional Real-Time Transport Migration
+
+Goal: consider WebSocket/FastAPI only after the file-backed architecture is
+stable, bounded, and measured.
+
+This milestone is optional. It should not block the earlier hardening work.
+
+Planned changes if pursued:
+
+- Add a future real-time transport behind a feature flag:
+  - `--transport=files`
+  - `--transport=ws`
+- Keep file-backed transport as the default until WebSocket telemetry is proven.
+- Add WebSocket telemetry push for state/history updates.
+- Keep REST command submission until command auth and failure handling are
+  settled.
+- Add authentication before exposing command routes beyond localhost.
+- Prefer a token or session design that does not treat the `Origin` header as
+  the only security boundary.
+- Move viewport frames to an in-memory latest-frame buffer if the server and
+  teleop loop share process ownership.
+- Remove file-backed command/history paths only after:
+  - tests cover both transports
+  - dashboard latency is measured
+  - hardware safety behavior is validated
+  - rollback is still possible
+
+Success criteria:
+
+- WebSocket transport is demonstrably lower latency than file polling.
+- File transport remains available until the WebSocket path is stable.
+- Auth blocks unauthenticated command writes when the server binds outside
+  `127.0.0.1`.
+- The migration does not change robot control semantics.
+
+Risk:
+
+- High. This is an architecture migration, not cleanup. Do it only when earlier
+  milestones have made behavior measurable and testable.
+
+## Cross-Milestone Rules
+
+- One concern per PR.
+- Preserve current behavior unless the milestone explicitly says otherwise.
+- Prefer measured fixes over speculative rewrites.
+- Add rollback notes for every risky PR. At minimum, say whether rollback is a
+  code revert, a feature flag flip, or a legacy entrypoint fallback.
+- Keep user-facing dashboard workflows stable:
+  - Joint mode
+  - TCP mode
+  - Co-Bot mode
+  - gripper control
+  - saved-position playback
+  - loop stop-after-current-sequence behavior
+- Keep file-backed runtime state until a replacement has tests and rollback.
+- Use `git mv` for tracked file moves when possible.
+- Before deleting code, verify it has no current callers.
+- Before deleting local artifacts, verify whether they are tracked.
+- Do not touch model XML or STL assets unless the milestone explicitly requires
+  it. After any model or asset reference change, run XML validation before
+  claiming the change is safe.
+- Do not connect new behavior to real hardware without a dry-run path first.
+- After Milestone 2, preserve a known-good checkpoint before starting package
+  moves, dashboard extraction, or transport migration.
+
+## Definition Of Production-Grade
+
+Athena is production-grade for this project when:
+
+- A new contributor can install, run tests, and start the dashboard from the
+  documented commands.
+- CI runs tests, lint, and type checks on every change.
+- Core robot math and command validation have automated tests.
+- Live dashboard control remains smooth under normal load.
+- Command inputs are bounded and validated.
+- Telemetry/history storage is bounded.
+- Hardware output has dry-run mode, calibration limits, and watchdog behavior.
+- Logs are structured enough to debug loop timing and hardware failures.
+- Large files have been split by responsibility, not just moved for appearance.
+- Any WebSocket/FastAPI migration is feature-flagged, tested, and reversible.
+
+The goal is not to make the code look enterprise. The goal is to make the robot
+safe to operate, easier to teach from, and harder to accidentally break.

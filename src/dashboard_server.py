@@ -21,9 +21,12 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DASHBOARD_DIR = PROJECT_ROOT / "dashboard"
 INDEX_PATH = DASHBOARD_DIR / "index.html"
 DATA_DIR = PROJECT_ROOT / "data"
+DASHBOARD_ROUTE = "/openaxis/saphira"
+OPENAXIS_ROUTE = "/saphira"
 STATE_PATH = DATA_DIR / "joint_teleop_state.json"
 HISTORY_PATH = DATA_DIR / "joint_teleop_history.jsonl"
 COMMAND_PATH = DATA_DIR / "joint_teleop_command.json"
+VIEW_FRAME_PATH = DATA_DIR / "mujoco_view.png"
 MAX_HISTORY_READ_BYTES = 512 * 1024
 CLIENT_DISCONNECT_ERRORS = (BrokenPipeError, ConnectionAbortedError, ConnectionResetError)
 
@@ -69,7 +72,16 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
-        if parsed.path in ("/", "/index.html"):
+        if parsed.path in ("/", "/index.html", "/openaxis", "/openaxis/"):
+            self.redirect_to(self.dashboard_route_for_host())
+            return
+
+        if parsed.path in (
+            DASHBOARD_ROUTE,
+            f"{DASHBOARD_ROUTE}/",
+            OPENAXIS_ROUTE,
+            f"{OPENAXIS_ROUTE}/",
+        ):
             self.serve_file(INDEX_PATH, "text/html; charset=utf-8")
             return
 
@@ -90,11 +102,27 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self.serve_json(read_history(limit))
             return
 
+        if parsed.path == "/api/view/frame.png":
+            self.serve_file(VIEW_FRAME_PATH, "image/png")
+            return
+
         if parsed.path == "/api/health":
             self.serve_json({"ok": True})
             return
 
         self.send_error(HTTPStatus.NOT_FOUND, "Not found")
+
+    def redirect_to(self, location: str) -> None:
+        self.send_response(HTTPStatus.FOUND)
+        self.send_header("Location", location)
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+
+    def dashboard_route_for_host(self) -> str:
+        host = self.headers.get("Host", "").split(":", 1)[0].lower()
+        if host == "openaxis":
+            return OPENAXIS_ROUTE
+        return DASHBOARD_ROUTE
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
@@ -175,9 +203,22 @@ class DashboardHandler(BaseHTTPRequestHandler):
             }
 
         if command_type == "reset_pose":
+            try:
+                speed_rad_per_sec = float(payload.get("speed_rad_per_sec", 1.0))
+            except (TypeError, ValueError) as exc:
+                raise ValueError("reset_pose speed_rad_per_sec must be a number.") from exc
+
             return {
                 "command_id": payload.get("command_id") or str(time.time_ns()),
                 "command": "reset_pose",
+                "speed_rad_per_sec": speed_rad_per_sec,
+                "created_at": time.time(),
+            }
+
+        if command_type == "stop_motion":
+            return {
+                "command_id": payload.get("command_id") or str(time.time_ns()),
+                "command": "stop_motion",
                 "created_at": time.time(),
             }
 

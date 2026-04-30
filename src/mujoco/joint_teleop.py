@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import struct
 import sys
 import threading
 import time
 import webbrowser
+import zlib
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
@@ -26,18 +28,27 @@ from kinematics.tcp_kinematics import (
     tcp_jacobian,
     tcp_poses,
 )
+from hardware.arduino_pwm import ArduinoPwmBridge, HardwareConfigError
 
 DEFAULT_MODEL_PATH = Path(__file__).resolve().parents[2] / "model" / "scene.xml"
+DEFAULT_HARDWARE_CONFIG_PATH = (
+    Path(__file__).resolve().parents[2] / "config" / "robot_hardware.json"
+)
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 STATE_PATH = DATA_DIR / "joint_teleop_state.json"
 HISTORY_PATH = DATA_DIR / "joint_teleop_history.jsonl"
 COMMAND_PATH = DATA_DIR / "joint_teleop_command.json"
+VIEW_FRAME_PATH = DATA_DIR / "mujoco_view.png"
 DEFAULT_STEP = 0.05
 MIN_STEP = 0.005
 DEFAULT_SMOOTHING = 0.0
 DEFAULT_TELEMETRY_HZ = 20.0
 DEFAULT_DASHBOARD_HOST = "127.0.0.1"
 DEFAULT_DASHBOARD_PORT = 8765
+DEFAULT_VIEWER_MODE = "browser"
+DEFAULT_BROWSER_VIEW_WIDTH = 960
+DEFAULT_BROWSER_VIEW_HEIGHT = 720
+DEFAULT_BROWSER_VIEW_FPS = 24.0
 WINDOW_WIDTH = 1400
 WINDOW_HEIGHT = 1000
 MAX_FRAME_DT = 0.05
@@ -81,6 +92,25 @@ DASHBOARD_HAND_JOINT_LIMITS_RAD = {
     "left/L_Hand": (0.0, float(np.deg2rad(50.0))),
     "right/R_Hand": (float(np.deg2rad(-50.0)), 0.0),
 }
+OPENAXIS_BANNER = r"""
+   ____                               _
+  / __ \                             (_)
+ | |  | |_ __   ___ _ __   __ _ __  ___  ___
+ | |  | | '_ \ / _ \ '_ \ / _` |\ \/ / |/ __|
+ | |__| | |_) |  __/ | | | (_| | >  <| |\__\
+ \____/| .__/ \___|_| |_|\__,_|/_/\_\_||___/
+        | |
+        |_|
+ -------------------------------------------------
+        _____             _     _
+       / ____|           | |   (_)
+      | (___   __ _ _ __ | |__  _ _ __ __ _
+       \___ \ / _` | '_ \| '_ \| | '__/ _` |
+       ____) | (_| | |_) | | | | | | | (_| |
+      |_____/ \__,_| .__/|_| |_|_|_|  \__,_|
+                   | |
+                   |_|
+""".strip("\n")
 
 
 def start_dashboard_server(
@@ -110,11 +140,41 @@ def start_dashboard_server(
     server_thread.start()
 
     url = f"http://{host}:{server.server_port}"
-    print(f"Dashboard running at {url}")
     if open_browser:
         webbrowser.open(url)
 
     return server, url
+
+
+def encode_png_rgb(rgb: np.ndarray) -> bytes:
+    if rgb.ndim != 3 or rgb.shape[2] != 3:
+        raise ValueError("PNG encoding requires an RGB image array.")
+
+    height, width, _channels = rgb.shape
+    rows = []
+    for row_index in range(height):
+        rows.append(b"\x00" + np.ascontiguousarray(rgb[row_index]).tobytes())
+    raw = b"".join(rows)
+
+    def chunk(chunk_type: bytes, payload: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(payload))
+            + chunk_type
+            + payload
+            + struct.pack(">I", zlib.crc32(chunk_type + payload) & 0xFFFFFFFF)
+        )
+
+    return b"".join(
+        (
+            b"\x89PNG\r\n\x1a\n",
+            chunk(
+                b"IHDR",
+                struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0),
+            ),
+            chunk(b"IDAT", zlib.compress(raw, level=1)),
+            chunk(b"IEND", b""),
+        )
+    )
 
 
 class JointTeleop:
@@ -124,11 +184,31 @@ class JointTeleop:
         step: float,
         smoothing: float,
         telemetry_hz: float,
+        viewer_mode: str,
+        browser_view_width: int,
+        browser_view_height: int,
+        browser_view_fps: float,
+        dashboard_url: str | None = None,
+        hardware_bridge: ArduinoPwmBridge | None = None,
     ) -> None:
         self.model_path = model_path
         self.step = max(step, MIN_STEP)
         self.smoothing = max(smoothing, 0.0)
         self.telemetry_interval = 1.0 / max(telemetry_hz, 1.0)
+        self.viewer_mode = (
+            viewer_mode
+            if viewer_mode in ("browser", "native", "both", "none")
+            else DEFAULT_VIEWER_MODE
+        )
+        self.native_view_enabled = self.viewer_mode in ("native", "both")
+        self.browser_view_enabled = self.viewer_mode in ("browser", "both")
+        self.rendering_enabled = self.viewer_mode != "none"
+        self.browser_view_width = max(int(browser_view_width), 240)
+        self.browser_view_height = max(int(browser_view_height), 180)
+        self.browser_view_interval = 1.0 / max(browser_view_fps, 1.0)
+        self.last_browser_view_frame_time = 0.0
+        self.dashboard_url = dashboard_url
+        self.hardware_bridge = hardware_bridge
 
         self.model = mujoco.MjModel.from_xml_path(str(model_path))
         self.data = mujoco.MjData(self.model)
@@ -171,6 +251,7 @@ class JointTeleop:
         mujoco.mj_forward(self.model, self.data)
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         HISTORY_PATH.write_text("", encoding="utf-8")
+        self.clear_browser_view_frame()
         self.last_command_id = self.current_command_id()
         self.last_command_mtime_ns = self.current_command_mtime_ns()
         self.last_telemetry_time = 0.0
@@ -187,6 +268,18 @@ class JointTeleop:
         self.button_middle = False
         self.last_x = 0.0
         self.last_y = 0.0
+
+    def clear_browser_view_frame(self) -> None:
+        for path in (VIEW_FRAME_PATH, VIEW_FRAME_PATH.with_suffix(".tmp")):
+            try:
+                path.unlink()
+            except FileNotFoundError:
+                pass
+
+    def write_browser_view_frame(self, rgb: np.ndarray) -> None:
+        frame_tmp_path = VIEW_FRAME_PATH.with_suffix(".tmp")
+        frame_tmp_path.write_bytes(encode_png_rgb(rgb))
+        frame_tmp_path.replace(VIEW_FRAME_PATH)
 
     def build_tcp_joint_cache(self) -> dict[str, list[tuple[int, int, int]]]:
         cache: dict[str, list[tuple[int, int, int]]] = {}
@@ -271,6 +364,34 @@ class JointTeleop:
                 float(self.control_qpos[qpos_address]),
             )
 
+    def hardware_status_snapshot(self) -> dict:
+        if self.hardware_bridge is None:
+            return {"enabled": False}
+        return self.hardware_bridge.status_snapshot()
+
+    def hardware_joint_targets(self) -> dict[str, float]:
+        targets = {}
+        for joint_id in self.editable_joints:
+            qpos_address = self.joint_qpos_address(joint_id)
+            targets[self.joint_name(joint_id)] = float(self.control_qpos[qpos_address])
+        return targets
+
+    def sync_hardware_controls(self, *, force: bool = False) -> None:
+        if self.hardware_bridge is None:
+            return
+        try:
+            self.hardware_bridge.send_joint_targets(
+                self.hardware_joint_targets(),
+                force=force,
+            )
+        except Exception as error:
+            print(f"[arduino] output disabled after write error: {error}")
+            try:
+                self.hardware_bridge.close()
+            except Exception:
+                pass
+            self.hardware_bridge = None
+
     def joint_target_error(self) -> float:
         errors = []
         for joint_id in self.editable_joints:
@@ -285,18 +406,37 @@ class JointTeleop:
             delta[qpos_address] = target_qpos[qpos_address] - source_qpos[qpos_address]
         return delta
 
+    def print_startup_banner(self) -> None:
+        print("")
+        print(OPENAXIS_BANNER)
+        print("")
+        print("Openaxis Athena")
+        if self.dashboard_url:
+            print(f"Dashboard: {self.dashboard_url}")
+        print(f"Viewer: {self.viewer_mode}")
+        print("")
+
     def print_help(self) -> None:
-        print("\nManual joint controls")
-        print("  N / B         : select next or previous joint")
-        print("  K / J         : increase or decrease selected joint")
-        print("  U / D         : double or halve the step size")
-        print("  P             : print current joint values")
-        print("  R             : reset to the initial pose")
-        print("  Q or Esc      : quit")
-        print("  Mouse drag    : rotate, pan, zoom camera")
-        print("  Mouse wheel   : zoom camera\n")
+        if self.native_view_enabled:
+            print("\nManual joint controls")
+            print("  N / B         : select next or previous joint")
+            print("  K / J         : increase or decrease selected joint")
+            print("  U / D         : double or halve the step size")
+            print("  P             : print current joint values")
+            print("  R             : reset to the initial pose")
+            print("  Q or Esc      : quit")
+            print("  Mouse drag    : rotate, pan, zoom camera")
+            print("  Mouse wheel   : zoom camera")
+        else:
+            self.print_startup_banner()
+        if self.native_view_enabled and self.browser_view_enabled:
+            print("  Browser view  : live MuJoCo render in the dashboard")
+        print("")
 
     def print_selected_joint(self) -> None:
+        if not self.native_view_enabled:
+            return
+
         joint_id = self.joint_id()
         qpos_address = self.joint_qpos_address(joint_id)
         target_rad = float(self.target_qpos[qpos_address])
@@ -361,6 +501,15 @@ class JointTeleop:
             "timestamp": time.time(),
             "event": event,
             "model_path": str(self.model_path),
+            "view": {
+                "mode": self.viewer_mode,
+                "browser_enabled": self.browser_view_enabled,
+                "native_enabled": self.native_view_enabled,
+                "frame_url": "/api/view/frame.png",
+                "width": self.browser_view_width,
+                "height": self.browser_view_height,
+                "fps": 1.0 / self.browser_view_interval,
+            },
             "step": self.step,
             "smoothing": self.smoothing,
             "playback": {
@@ -370,6 +519,7 @@ class JointTeleop:
                 "speed_rad_per_sec": self.playback_speed,
                 "loop": self.playback_loop,
             },
+            "hardware": self.hardware_status_snapshot(),
             "tcp": tcp_snapshot,
             "arms": self.build_arm_snapshot(tcp_snapshot),
             "joint_count": len(joints),
@@ -484,7 +634,9 @@ class JointTeleop:
         if command_type == "set_joint":
             self.apply_dashboard_joint_command(command)
         elif command_type == "reset_pose":
-            self.reset_pose()
+            self.reset_pose(command)
+        elif command_type == "stop_motion":
+            self.stop_motion()
         elif command_type == "play_sequence":
             self.start_playback(command)
         elif command_type == "stop_playback":
@@ -864,6 +1016,7 @@ class JointTeleop:
         self.sim_time_accumulator = 0.0
         self.sync_actuator_controls()
         mujoco.mj_forward(self.model, self.data)
+        self.sync_hardware_controls(force=True)
 
     def step_simulation(self, dt: float) -> bool:
         if dt <= 0:
@@ -886,6 +1039,7 @@ class JointTeleop:
                 self.control_qpos[:] = self.target_qpos
 
             self.sync_actuator_controls()
+            self.sync_hardware_controls()
             mujoco.mj_step(self.model, self.data)
             self.sim_time_accumulator -= timestep
 
@@ -920,15 +1074,34 @@ class JointTeleop:
         self.print_selected_joint()
         self.export_snapshot("step_size")
 
-    def reset_pose(self) -> None:
+    def reset_pose(self, command: dict | None = None) -> None:
         self.stop_playback(export=False)
         self.stop_tcp_velocity_control()
-        self.target_qpos[:] = self.reset_qpos
-        self.apply_pose()
-        print("[reset] restored initial pose")
+        try:
+            requested_speed = float(
+                (command or {}).get("speed_rad_per_sec", DEFAULT_PLAYBACK_SPEED)
+            )
+        except (TypeError, ValueError):
+            requested_speed = DEFAULT_PLAYBACK_SPEED
+
+        self.playback_waypoints = [self.reset_qpos.copy()]
+        self.playback_index = 0
+        self.playback_speed = float(
+            np.clip(requested_speed, MIN_PLAYBACK_SPEED, MAX_PLAYBACK_SPEED)
+        )
+        self.playback_loop = False
+        self.playback_active = True
+        print(f"[reset] moving to initial pose at {self.playback_speed:.2f} rad/s")
         self.print_selected_joint()
-        self.print_joint_values()
-        self.export_snapshot("reset_pose")
+        self.export_snapshot("reset_pose_start")
+
+    def stop_motion(self) -> None:
+        self.stop_playback(export=False)
+        self.stop_tcp_velocity_control()
+        self.target_qpos[:] = self.data.qpos
+        self.apply_pose()
+        print("[stop] holding current pose")
+        self.export_snapshot("stop_motion", append_history=False)
 
     def key_callback(self, window, key: int, _scancode: int, action: int, _mods: int) -> None:
         if action not in (glfw.PRESS, glfw.REPEAT):
@@ -1005,10 +1178,19 @@ class JointTeleop:
         if not glfw.init():
             raise RuntimeError("Could not initialize GLFW")
 
-        glfw.window_hint(glfw.DOUBLEBUFFER, glfw.TRUE)
+        glfw.window_hint(
+            glfw.DOUBLEBUFFER,
+            glfw.TRUE if self.native_view_enabled else glfw.FALSE,
+        )
+        glfw.window_hint(
+            glfw.VISIBLE,
+            glfw.TRUE if self.native_view_enabled else glfw.FALSE,
+        )
+        window_width = WINDOW_WIDTH if self.native_view_enabled else self.browser_view_width
+        window_height = WINDOW_HEIGHT if self.native_view_enabled else self.browser_view_height
         self.window = glfw.create_window(
-            WINDOW_WIDTH,
-            WINDOW_HEIGHT,
+            window_width,
+            window_height,
             "Athena Joint Teleop",
             None,
             None,
@@ -1018,7 +1200,7 @@ class JointTeleop:
             raise RuntimeError("Could not create GLFW window")
 
         glfw.make_context_current(self.window)
-        glfw.swap_interval(1)
+        glfw.swap_interval(1 if self.native_view_enabled else 0)
 
         glfw.set_key_callback(self.window, self.key_callback)
         glfw.set_mouse_button_callback(self.window, self.mouse_button_callback)
@@ -1044,7 +1226,13 @@ class JointTeleop:
         self.camera.lookat[2] = 0.0
 
     def render_frame(self) -> None:
+        if self.window is None:
+            return
+
         fb_width, fb_height = glfw.get_framebuffer_size(self.window)
+        if fb_width <= 0 or fb_height <= 0:
+            return
+
         viewport = mujoco.MjrRect(0, 0, fb_width, fb_height)
 
         mujoco.mjv_updateScene(
@@ -1057,19 +1245,36 @@ class JointTeleop:
             self.scene,
         )
         mujoco.mjr_render(viewport, self.scene, self.context)
-        glfw.swap_buffers(self.window)
+
+        now = time.monotonic()
+        if (
+            self.browser_view_enabled
+            and now - self.last_browser_view_frame_time >= self.browser_view_interval
+        ):
+            rgb = np.empty((fb_height, fb_width, 3), dtype=np.uint8)
+            depth = np.empty((fb_height, fb_width), dtype=np.float32)
+            mujoco.mjr_readPixels(rgb, depth, viewport, self.context)
+            self.write_browser_view_frame(np.flipud(rgb))
+            self.last_browser_view_frame_time = now
+
+        if self.native_view_enabled:
+            glfw.swap_buffers(self.window)
+
+    def should_keep_running(self) -> bool:
+        if self.native_view_enabled and self.window is not None:
+            return not glfw.window_should_close(self.window)
+        return True
 
     def run(self) -> None:
-        self.setup_window()
+        if self.rendering_enabled:
+            self.setup_window()
         self.apply_pose()
-        self.print_help()
-        self.print_selected_joint()
-        self.print_joint_values()
+        self.print_startup_banner()
         self.export_snapshot("startup")
 
         try:
             last_frame_time = time.monotonic()
-            while not glfw.window_should_close(self.window):
+            while self.should_keep_running():
                 now = time.monotonic()
                 dt = now - last_frame_time
                 last_frame_time = now
@@ -1079,11 +1284,14 @@ class JointTeleop:
                 if pose_changed:
                     self.export_motion_snapshot_if_due("smooth_move")
 
-                glfw.poll_events()
-                self.render_frame()
+                if self.rendering_enabled:
+                    glfw.poll_events()
+                    self.render_frame()
                 time.sleep(0.01)
         finally:
-            glfw.terminate()
+            if self.window is not None:
+                glfw.destroy_window(self.window)
+                glfw.terminate()
 
         print("Program ended.")
 
@@ -1120,6 +1328,43 @@ def parse_args() -> argparse.Namespace:
         help=f"Dashboard telemetry export rate while moving (default: {DEFAULT_TELEMETRY_HZ}).",
     )
     parser.add_argument(
+        "--viewer",
+        choices=("browser", "native", "both", "none"),
+        default=DEFAULT_VIEWER_MODE,
+        help=(
+            "Where to render MuJoCo. Use browser for the dashboard viewport, "
+            "native for the original desktop window, both for both views, or none "
+            f"for telemetry-only simulation (default: {DEFAULT_VIEWER_MODE})."
+        ),
+    )
+    parser.add_argument(
+        "--browser-view-width",
+        type=int,
+        default=DEFAULT_BROWSER_VIEW_WIDTH,
+        help=(
+            "Browser MuJoCo frame width in pixels "
+            f"(default: {DEFAULT_BROWSER_VIEW_WIDTH})."
+        ),
+    )
+    parser.add_argument(
+        "--browser-view-height",
+        type=int,
+        default=DEFAULT_BROWSER_VIEW_HEIGHT,
+        help=(
+            "Browser MuJoCo frame height in pixels "
+            f"(default: {DEFAULT_BROWSER_VIEW_HEIGHT})."
+        ),
+    )
+    parser.add_argument(
+        "--browser-view-fps",
+        type=float,
+        default=DEFAULT_BROWSER_VIEW_FPS,
+        help=(
+            "Maximum browser MuJoCo frame export rate "
+            f"(default: {DEFAULT_BROWSER_VIEW_FPS})."
+        ),
+    )
+    parser.add_argument(
         "--dashboard",
         action=argparse.BooleanOptionalAction,
         default=True,
@@ -1142,15 +1387,74 @@ def parse_args() -> argparse.Namespace:
         default=True,
         help="Open the dashboard in the default browser (default: enabled).",
     )
+    parser.add_argument(
+        "--arduino",
+        action="store_true",
+        help="Send joint targets to an Arduino/PCA9685 PWM bridge.",
+    )
+    parser.add_argument(
+        "--arduino-port",
+        help="Serial port for the Arduino, for example /dev/cu.usbmodem1101.",
+    )
+    parser.add_argument(
+        "--arduino-baud",
+        type=int,
+        help="Override the Arduino baud rate from the hardware config.",
+    )
+    parser.add_argument(
+        "--arduino-config",
+        type=Path,
+        default=DEFAULT_HARDWARE_CONFIG_PATH,
+        help=f"Path to hardware calibration JSON (default: {DEFAULT_HARDWARE_CONFIG_PATH}).",
+    )
+    parser.add_argument(
+        "--arduino-rate-hz",
+        type=float,
+        help="Override the hardware output rate from the hardware config.",
+    )
+    parser.add_argument(
+        "--arduino-ack",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Read Arduino OK/ERR responses after writes.",
+    )
+    parser.add_argument(
+        "--dry-run-hardware",
+        action="store_true",
+        help="Print Arduino PWM commands without opening a serial port.",
+    )
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
     dashboard_server = None
+    dashboard_url = None
+    hardware_bridge = None
+    hardware_requested = args.arduino or args.dry_run_hardware
+    if hardware_requested:
+        try:
+            hardware_bridge = ArduinoPwmBridge.from_config_file(
+                args.arduino_config.resolve(),
+                port=args.arduino_port,
+                dry_run=args.dry_run_hardware,
+                baud=args.arduino_baud,
+                read_ack=args.arduino_ack,
+                rate_hz=args.arduino_rate_hz,
+            )
+            hardware_bridge.connect()
+        except HardwareConfigError as error:
+            raise SystemExit(f"Arduino bridge did not start: {error}") from error
+
+        if not hardware_bridge.enabled_joint_names:
+            print(
+                "[arduino] no joints are enabled in the hardware config; "
+                "set enabled=true after calibrating each channel."
+            )
+
     if args.dashboard:
         try:
-            dashboard_server, _url = start_dashboard_server(
+            dashboard_server, dashboard_url = start_dashboard_server(
                 host=args.dashboard_host,
                 port=args.dashboard_port,
                 open_browser=args.open_dashboard,
@@ -1164,8 +1468,16 @@ def main() -> None:
             step=args.step,
             smoothing=args.smoothing,
             telemetry_hz=args.telemetry_hz,
+            viewer_mode=args.viewer,
+            browser_view_width=args.browser_view_width,
+            browser_view_height=args.browser_view_height,
+            browser_view_fps=args.browser_view_fps,
+            dashboard_url=dashboard_url,
+            hardware_bridge=hardware_bridge,
         ).run()
     finally:
+        if hardware_bridge is not None:
+            hardware_bridge.close()
         if dashboard_server is not None:
             dashboard_server.shutdown()
             dashboard_server.server_close()

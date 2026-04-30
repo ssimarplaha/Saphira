@@ -1,3 +1,4 @@
 glfw==2.10.0
 mujoco==3.6.0
 numpy==2.4.3
+pyserial==3.5

@@ -1,0 +1,160 @@
+{
+  "serial": {
+    "baud": 115200,
+    "startup_delay_s": 2.0,
+    "write_timeout_s": 0.2,
+    "read_ack": false
+  },
+  "output": {
+    "default_rate_hz": 20.0,
+    "pwm_min_limit": 100,
+    "pwm_max_limit": 600,
+    "send_neutral_on_exit": true
+  },
+  "joints": [
+    {
+      "joint_name": "left/L_Shoulder",
+      "channel": 0,
+      "enabled": false,
+      "input_min_rad": -2.0944,
+      "input_center_rad": 0.0,
+      "input_max_rad": 1.5708,
+      "pwm_min": 110,
+      "pwm_neutral": 375,
+      "pwm_max": 550,
+      "invert": false
+    },
+    {
+      "joint_name": "left/L_UpperArm",
+      "channel": 1,
+      "enabled": false,
+      "input_min_rad": -0.7854,
+      "input_center_rad": 0.0,
+      "input_max_rad": 3.14158,
+      "pwm_min": 110,
+      "pwm_neutral": 375,
+      "pwm_max": 550,
+      "invert": false
+    },
+    {
+      "joint_name": "left/L_Elbow",
+      "channel": 2,
+      "enabled": false,
+      "input_min_rad": -2.0944,
+      "input_center_rad": 0.0,
+      "input_max_rad": 0.7854,
+      "pwm_min": 110,
+      "pwm_neutral": 375,
+      "pwm_max": 550,
+      "invert": false
+    },
+    {
+      "joint_name": "left/L_LowerArm",
+      "channel": 3,
+      "enabled": false,
+      "input_min_rad": -2.2,
+      "input_center_rad": 0.0,
+      "input_max_rad": 0.7854,
+      "pwm_min": 110,
+      "pwm_neutral": 375,
+      "pwm_max": 550,
+      "invert": false
+    },
+    {
+      "joint_name": "left/L_Wrist",
+      "channel": 4,
+      "enabled": false,
+      "input_min_rad": -2.0944,
+      "input_center_rad": 0.0,
+      "input_max_rad": 2.0944,
+      "pwm_min": 110,
+      "pwm_neutral": 375,
+      "pwm_max": 550,
+      "invert": false
+    },
+    {
+      "joint_name": "left/L_Hand",
+      "channel": 5,
+      "enabled": false,
+      "input_min_rad": -1.2,
+      "input_center_rad": 0.0,
+      "input_max_rad": 2.87979,
+      "pwm_min": 110,
+      "pwm_neutral": 375,
+      "pwm_max": 550,
+      "invert": false
+    },
+    {
+      "joint_name": "right/R_Shoulder",
+      "channel": 6,
+      "enabled": false,
+      "input_min_rad": -1.5708,
+      "input_center_rad": 0.0,
+      "input_max_rad": 2.0944,
+      "pwm_min": 110,
+      "pwm_neutral": 375,
+      "pwm_max": 550,
+      "invert": false
+    },
+    {
+      "joint_name": "right/R_UpperArm",
+      "channel": 7,
+      "enabled": false,
+      "input_min_rad": -3.14158,
+      "input_center_rad": 0.0,
+      "input_max_rad": 0.7854,
+      "pwm_min": 110,
+      "pwm_neutral": 375,
+      "pwm_max": 550,
+      "invert": false
+    },
+    {
+      "joint_name": "right/R_Elbow",
+      "channel": 8,
+      "enabled": false,
+      "input_min_rad": -0.7854,
+      "input_center_rad": 0.0,
+      "input_max_rad": 2.0944,
+      "pwm_min": 110,
+      "pwm_neutral": 375,
+      "pwm_max": 550,
+      "invert": false
+    },
+    {
+      "joint_name": "right/R_LowerArm",
+      "channel": 9,
+      "enabled": false,
+      "input_min_rad": -0.7854,
+      "input_center_rad": 0.0,
+      "input_max_rad": 2.2,
+      "pwm_min": 110,
+      "pwm_neutral": 375,
+      "pwm_max": 550,
+      "invert": false
+    },
+    {
+      "joint_name": "right/R_Wrist",
+      "channel": 10,
+      "enabled": false,
+      "input_min_rad": -2.0944,
+      "input_center_rad": 0.0,
+      "input_max_rad": 2.0944,
+      "pwm_min": 110,
+      "pwm_neutral": 375,
+      "pwm_max": 550,
+      "invert": false
+    },
+    {
+      "joint_name": "right/R_Hand",
+      "channel": 11,
+      "enabled": false,
+      "input_min_rad": -2.87979,
+      "input_center_rad": 0.0,
+      "input_max_rad": 1.2,
+      "pwm_min": 110,
+      "pwm_neutral": 375,
+      "pwm_max": 550,
+      "invert": false
+    }
+  ]
+}
