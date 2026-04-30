@@ -208,6 +208,11 @@
         border-color: var(--danger);
       }
 
+      .command-button.danger {
+        border-color: rgba(239, 107, 115, 0.48);
+        background: rgba(239, 107, 115, 0.1);
+      }
+
       .mode-panel {
         margin-bottom: 16px;
       }
@@ -402,6 +407,57 @@
         stroke-width: 1;
       }
 
+      .cobot-axis-label {
+        fill: var(--muted);
+        font-size: 12px;
+        font-weight: 650;
+        letter-spacing: 0;
+      }
+
+      .cobot-workspace-zone {
+        fill: rgba(62, 207, 142, 0.035);
+        opacity: 0;
+        pointer-events: none;
+        stroke: rgba(62, 207, 142, 0.38);
+        stroke-dasharray: 12 10;
+        stroke-width: 2;
+        transition: opacity 140ms ease;
+      }
+
+      .cobot-workspace-zone.warning {
+        fill: rgba(244, 183, 94, 0.035);
+        stroke: rgba(244, 183, 94, 0.48);
+      }
+
+      .cobot-workspace-zone.visible {
+        opacity: 1;
+      }
+
+      .cobot-recorded-path {
+        fill: none;
+        opacity: 0;
+        pointer-events: none;
+        stroke: rgba(244, 183, 94, 0.74);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 3;
+        transition: opacity 140ms ease;
+      }
+
+      .cobot-recorded-path.visible {
+        opacity: 1;
+      }
+
+      .cobot-arm-shadow {
+        fill: none;
+        opacity: 0.28;
+        pointer-events: none;
+        stroke: rgba(0, 0, 0, 0.5);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 14;
+      }
+
       .cobot-arm-line {
         fill: none;
         stroke: var(--accent-2);
@@ -416,6 +472,54 @@
         stroke-linecap: round;
         stroke-linejoin: round;
         stroke-width: 24;
+      }
+
+      .cobot-ghost-line {
+        fill: none;
+        opacity: 0;
+        pointer-events: none;
+        stroke: rgba(62, 207, 142, 0.58);
+        stroke-dasharray: 10 10;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 8;
+        transition: opacity 120ms ease;
+      }
+
+      .cobot-ghost-line.visible {
+        opacity: 1;
+      }
+
+      .cobot-drag-vector {
+        opacity: 0;
+        pointer-events: none;
+        stroke: rgba(244, 183, 94, 0.72);
+        stroke-dasharray: 5 7;
+        stroke-linecap: round;
+        stroke-width: 2;
+        transition: opacity 120ms ease;
+      }
+
+      .cobot-drag-vector.visible {
+        opacity: 1;
+      }
+
+      .cobot-ghost-tcp {
+        opacity: 0;
+        pointer-events: none;
+        fill: rgba(62, 207, 142, 0.16);
+        stroke: rgba(62, 207, 142, 0.9);
+        stroke-width: 2;
+        transition: opacity 120ms ease;
+      }
+
+      .cobot-ghost-tcp.visible {
+        opacity: 1;
+      }
+
+      .cobot-trail-dot {
+        pointer-events: none;
+        fill: var(--accent);
       }
 
       .cobot-node-marker {
@@ -459,6 +563,105 @@
         gap: 14px;
       }
 
+      .cobot-safety-panel {
+        display: grid;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid rgba(244, 183, 94, 0.34);
+        border-radius: 8px;
+        background: rgba(244, 183, 94, 0.06);
+      }
+
+      .cobot-safety-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .cobot-status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 34px;
+        padding: 7px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel-2);
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 650;
+      }
+
+      .cobot-status-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 999px;
+        background: var(--muted);
+        box-shadow: 0 0 0 3px rgba(152, 166, 179, 0.1);
+      }
+
+      .cobot-status-pill.live .cobot-status-dot,
+      .cobot-status-pill.ready .cobot-status-dot {
+        background: var(--accent);
+        box-shadow: 0 0 0 3px rgba(62, 207, 142, 0.12);
+      }
+
+      .cobot-status-pill.moving .cobot-status-dot,
+      .cobot-status-pill.busy .cobot-status-dot {
+        background: var(--accent-2);
+        box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.14);
+      }
+
+      .cobot-status-pill.warning .cobot-status-dot {
+        background: var(--warn);
+        box-shadow: 0 0 0 3px rgba(244, 183, 94, 0.14);
+      }
+
+      .cobot-status-pill.danger .cobot-status-dot {
+        background: var(--danger);
+        box-shadow: 0 0 0 3px rgba(239, 107, 115, 0.14);
+      }
+
+      .cobot-safety-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+
+      .cobot-safety-readout {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .cobot-safety-stat {
+        min-width: 0;
+        padding: 9px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(18, 24, 29, 0.72);
+      }
+
+      .cobot-safety-label {
+        color: var(--muted);
+        font-size: 11px;
+        text-transform: uppercase;
+      }
+
+      .cobot-safety-value {
+        margin-top: 5px;
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
       .gripper-control {
         display: grid;
         gap: 8px;
@@ -466,6 +669,16 @@
         border: 1px solid var(--line);
         border-radius: 8px;
         background: var(--panel-2);
+        transition: border-color 140ms ease, box-shadow 140ms ease;
+      }
+
+      .gripper-control.is-moving {
+        border-color: rgba(62, 207, 142, 0.52);
+        box-shadow: 0 0 0 3px rgba(62, 207, 142, 0.08);
+      }
+
+      .gripper-control.is-closed {
+        border-color: rgba(244, 183, 94, 0.44);
       }
 
       .gripper-control-header {
@@ -492,9 +705,152 @@
         accent-color: var(--accent);
       }
 
+      .gripper-meter {
+        height: 8px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(11, 15, 18, 0.46);
+      }
+
+      .gripper-meter-fill {
+        display: block;
+        width: 0%;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, var(--accent), var(--warn));
+        transition: width 120ms ease;
+      }
+
       .cobot-readout {
         display: grid;
         gap: 10px;
+      }
+
+      .cobot-teach-panel {
+        display: grid;
+        gap: 12px;
+        padding-top: 2px;
+      }
+
+      .cobot-teach-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .cobot-teach-title {
+        color: var(--text);
+        font-weight: 650;
+      }
+
+      .cobot-teach-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .cobot-teach-stat {
+        min-width: 0;
+        padding: 9px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(18, 24, 29, 0.72);
+      }
+
+      .cobot-joint-list {
+        display: grid;
+        gap: 7px;
+      }
+
+      .cobot-joint-row {
+        display: grid;
+        grid-template-columns: minmax(78px, 1fr) 74px minmax(80px, 0.9fr);
+        gap: 9px;
+        align-items: center;
+        padding: 8px 9px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(18, 24, 29, 0.56);
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .cobot-joint-row.active {
+        border-color: rgba(88, 166, 255, 0.58);
+        background: rgba(88, 166, 255, 0.1);
+        color: var(--text);
+      }
+
+      .cobot-joint-row.limit {
+        border-color: rgba(244, 183, 94, 0.5);
+        background: rgba(244, 183, 94, 0.08);
+      }
+
+      .cobot-joint-name {
+        min-width: 0;
+        overflow: hidden;
+        color: var(--text);
+        font-weight: 650;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .cobot-joint-value {
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+
+      .cobot-limit-meter {
+        height: 6px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(11, 15, 18, 0.5);
+      }
+
+      .cobot-limit-fill {
+        display: block;
+        width: 50%;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--accent-2);
+      }
+
+      .cobot-joint-row.limit .cobot-limit-fill {
+        background: var(--warn);
+      }
+
+      .cobot-record-panel {
+        display: grid;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(18, 24, 29, 0.58);
+      }
+
+      .cobot-record-panel.recording {
+        border-color: rgba(239, 107, 115, 0.52);
+        box-shadow: 0 0 0 3px rgba(239, 107, 115, 0.08);
+      }
+
+      .cobot-record-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .cobot-record-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
       }
 
       .sequence-panel {
@@ -733,6 +1089,9 @@
         }
 
         .sequence-controls,
+        .cobot-record-actions,
+        .cobot-safety-readout,
+        .cobot-teach-grid,
         .tcp-pad-wrap,
         .tcp-readout,
         .range-row {
@@ -1002,6 +1361,16 @@
               >
                 <line class="cobot-axis" x1="360" y1="28" x2="360" y2="432"></line>
                 <line class="cobot-axis" x1="28" y1="230" x2="692" y2="230"></line>
+                <ellipse class="cobot-workspace-zone warning" id="coBotWorkspaceMax" cx="360" cy="132" rx="0" ry="0"></ellipse>
+                <ellipse class="cobot-workspace-zone" id="coBotWorkspaceComfort" cx="360" cy="132" rx="0" ry="0"></ellipse>
+                <text class="cobot-axis-label" id="coBotVerticalAxisLabel" x="374" y="44">Z</text>
+                <text class="cobot-axis-label" id="coBotHorizontalAxisLabel" x="672" y="218">X</text>
+                <polyline class="cobot-recorded-path" id="coBotRecordedPath" points=""></polyline>
+                <g id="coBotTrail"></g>
+                <line class="cobot-drag-vector" id="coBotDragVector" x1="0" y1="0" x2="0" y2="0"></line>
+                <polyline class="cobot-ghost-line" id="coBotGhostLine" points=""></polyline>
+                <circle class="cobot-ghost-tcp" id="coBotGhostTcp" cx="0" cy="0" r="14"></circle>
+                <polyline class="cobot-arm-shadow" id="coBotArmShadow" points=""></polyline>
                 <polyline class="cobot-arm-halo" id="coBotArmHalo" points=""></polyline>
                 <polyline class="cobot-arm-line" id="coBotArmLine" points=""></polyline>
                 <g id="coBotNodes"></g>
@@ -1014,6 +1383,32 @@
               <div class="panel-note" id="coBotStatus">Waiting</div>
             </div>
             <div class="cobot-controls">
+              <div class="cobot-safety-panel" aria-label="Co-Bot safety status">
+                <div class="cobot-safety-row">
+                  <div class="cobot-status-pill warning" id="coBotSafetyState">
+                    <span class="cobot-status-dot"></span>
+                    <span id="coBotSafetyText">Waiting</span>
+                  </div>
+                  <div class="cobot-safety-actions">
+                    <button class="command-button danger" id="coBotStopButton" type="button" onclick="sendCoBotStopCommand()">Stop Motion</button>
+                    <button class="command-button" type="button" onclick="resetCoBotPose()">Reset Pose</button>
+                  </div>
+                </div>
+                <div class="cobot-safety-readout">
+                  <div class="cobot-safety-stat">
+                    <div class="cobot-safety-label">Command</div>
+                    <div class="cobot-safety-value" id="coBotCommandState">Idle</div>
+                  </div>
+                  <div class="cobot-safety-stat">
+                    <div class="cobot-safety-label">Reach</div>
+                    <div class="cobot-safety-value" id="coBotReachState">-</div>
+                  </div>
+                  <div class="cobot-safety-stat">
+                    <div class="cobot-safety-label">Limit</div>
+                    <div class="cobot-safety-value" id="coBotLimitState">-</div>
+                  </div>
+                </div>
+              </div>
               <div class="tcp-frame-control">
                 <span>Plane</span>
                 <div class="side-tabs" role="tablist" aria-label="Co-Bot plane">
@@ -1065,6 +1460,9 @@
                   oninput="handleCoBotGripperInput(this.value)"
                   onchange="handleCoBotGripperCommit(this.value)"
                 >
+                <div class="gripper-meter" aria-hidden="true">
+                  <span class="gripper-meter-fill" id="coBotGripperMeter"></span>
+                </div>
                 <div class="tcp-vector" id="coBotGripperName">Waiting for hand joint</div>
               </div>
               <div class="cobot-readout">
@@ -1083,6 +1481,41 @@
                   </div>
                 </div>
                 <div class="tcp-vector" id="coBotDelta">Delta X 0.000 m, Y 0.000 m, Z 0.000 m</div>
+              </div>
+              <div class="cobot-teach-panel">
+                <div class="cobot-teach-header">
+                  <span class="cobot-teach-title">Teach Data</span>
+                  <span id="coBotFrameLabel">World frame / XZ plane</span>
+                </div>
+                <div class="cobot-teach-grid">
+                  <div class="cobot-teach-stat">
+                    <div class="tcp-stat-label">Roll</div>
+                    <div class="tcp-stat-value" id="coBotRoll">-</div>
+                  </div>
+                  <div class="cobot-teach-stat">
+                    <div class="tcp-stat-label">Pitch</div>
+                    <div class="tcp-stat-value" id="coBotPitch">-</div>
+                  </div>
+                  <div class="cobot-teach-stat">
+                    <div class="tcp-stat-label">Yaw</div>
+                    <div class="tcp-stat-value" id="coBotYaw">-</div>
+                  </div>
+                </div>
+                <div class="tcp-vector" id="coBotFrameDetail">Axes X-Z in world frame</div>
+                <div class="tcp-vector" id="coBotLimitDetail">Limit detail waiting</div>
+                <div class="cobot-joint-list" id="coBotJointReadout"></div>
+              </div>
+              <div class="cobot-record-panel" id="coBotRecordPanel">
+                <div class="cobot-record-header">
+                  <span class="cobot-teach-title">Path Recorder</span>
+                  <span id="coBotPathStatus">0 points</span>
+                </div>
+                <div class="cobot-record-actions">
+                  <button class="command-button" id="coBotRecordButton" type="button" onclick="toggleCoBotPathRecording()">Record</button>
+                  <button class="command-button primary" id="coBotPlayPathButton" type="button" onclick="playCoBotPath()">Play Path</button>
+                  <button class="command-button danger" id="coBotClearPathButton" type="button" onclick="clearCoBotPath()">Clear</button>
+                </div>
+                <div class="tcp-vector" id="coBotPathDetail">Drag TCP or joints while recording</div>
               </div>
             </div>
           </div>
@@ -1151,6 +1584,9 @@
         coBotGain: 1,
         coBotJointMode: false,
         playbackLoop: false,
+        coBotCommandState: "Idle",
+        coBotRecording: false,
+        coBotPath: [],
       };
       const COMMAND_THROTTLE_MS = 16;
       const TCP_COMMAND_MS = 50;
@@ -1163,6 +1599,14 @@
       const COBOT_ARM_DRAG_RESPONSE = 36;
       const COBOT_VIEW_RESPONSE = 12;
       const COBOT_JOINT_DRAG_RAD_PER_PX = 0.006;
+      const COBOT_TRAIL_LIMIT = 18;
+      const COBOT_TRAIL_MIN_PX = 7;
+      const COBOT_AXIS_NAMES = ["X", "Y", "Z"];
+      const COBOT_COMFORT_REACH_M = 0.22;
+      const COBOT_MAX_REACH_M = 0.34;
+      const COBOT_RECORD_MIN_INTERVAL_MS = 180;
+      const COBOT_RECORD_MIN_DISTANCE_M = 0.008;
+      const COBOT_RECORD_LIMIT = 90;
       const COBOT_SHOULDER_POSITIONS_M = {
         left: [-0.068, 0, 0.245],
         right: [0.068, -0.0004, 0.245],
@@ -1191,6 +1635,10 @@
       let coBotLastPointer = null;
       let coBotPreviewDelta = [0, 0, 0];
       let coBotVisualArm = { key: "", points: [], updatedAt: 0 };
+      let coBotTrailPoints = [];
+      let coBotTrailKey = "";
+      let coBotLastRecordAt = 0;
+      let coBotLastRecordTcp = null;
       let coBotProjection = {
         key: "",
         scale: COBOT_BASE_SCALE,
@@ -1210,6 +1658,7 @@
       let brandLastScrollY = window.scrollY || 0;
       let brandRevealTravel = 0;
       let brandScrollFrame = null;
+      let coBotCommandStateTimer = null;
 
       function setBrandbarHidden(hidden) {
         const brandbar = document.querySelector(".brandbar");
@@ -1302,6 +1751,8 @@
         if (state.controlMode !== "cobot") {
           stopCoBotTcpDrag(null, false);
           pendingCoBotCommand = null;
+          state.coBotRecording = false;
+          renderCoBotPathStatus();
         }
         if (state.controlMode !== "joint") {
           pendingJointCommand = null;
@@ -1695,10 +2146,16 @@
         const slider = document.getElementById("coBotGripperSlider");
         const valueEl = document.getElementById("coBotGripperValue");
         const nameEl = document.getElementById("coBotGripperName");
+        const meterEl = document.getElementById("coBotGripperMeter");
         if (!slider || !valueEl || !nameEl) return;
 
         const range = gripperMotionRange(joint);
         const clampedValue = clampGripperJointValue(joint, valueRad);
+        const closeSpan = range ? range.close - range.open : 0;
+        const closure = range && Math.abs(closeSpan) > 1e-9
+          ? clampNumber((clampedValue - range.open) / closeSpan, 0, 1)
+          : 0;
+        const panel = slider.closest(".gripper-control");
         slider.disabled = false;
         slider.min = String(range ? range.min : joint.range_min);
         slider.max = String(range ? range.max : joint.range_max);
@@ -1706,6 +2163,13 @@
         slider.dataset.jointId = String(joint.joint_id);
         valueEl.textContent = gripperValueLabel(clampedValue);
         nameEl.textContent = joint.name;
+        if (meterEl) {
+          meterEl.style.width = `${Math.round(closure * 100)}%`;
+        }
+        if (panel) {
+          panel.classList.toggle("is-moving", activeSliderId === joint.joint_id);
+          panel.classList.toggle("is-closed", closure > 0.72);
+        }
       }
 
       function renderCoBotGripper(current) {
@@ -1720,6 +2184,14 @@
           slider.dataset.jointId = "";
           valueEl.textContent = "-";
           nameEl.textContent = "Waiting for hand joint";
+          const panel = slider.closest(".gripper-control");
+          const meterEl = document.getElementById("coBotGripperMeter");
+          if (panel) {
+            panel.classList.remove("is-moving", "is-closed");
+          }
+          if (meterEl) {
+            meterEl.style.width = "0%";
+          }
           return;
         }
 
@@ -1743,6 +2215,7 @@
         const valueRad = clampGripperJointValue(joint, Number(value));
         if (!Number.isFinite(valueRad)) return;
         activeSliderId = joint.joint_id;
+        setCoBotCommandState("Moving gripper");
         updateCoBotGripperPreview(joint, valueRad);
         queueJointCommand(joint.joint_id, valueRad);
       }
@@ -1758,12 +2231,37 @@
         if (!Number.isFinite(valueRad)) return;
         updateCoBotGripperPreview(joint, valueRad);
         queueJointCommand(joint.joint_id, valueRad, true);
+        setCoBotCommandState("Gripper target sent", 900);
       }
 
       function coBotPlaneAxes(plane = state.coBotPlane) {
         if (plane === "xy") return { horizontal: 0, vertical: 1 };
         if (plane === "yz") return { horizontal: 1, vertical: 2 };
         return { horizontal: 0, vertical: 2 };
+      }
+
+      function coBotPlaneAxisNames(plane = state.coBotPlane) {
+        const axes = coBotPlaneAxes(plane);
+        return {
+          horizontal: COBOT_AXIS_NAMES[axes.horizontal],
+          vertical: COBOT_AXIS_NAMES[axes.vertical],
+        };
+      }
+
+      function renderCoBotFrameLabels() {
+        const names = coBotPlaneAxisNames();
+        const frameLabel = document.getElementById("coBotFrameLabel");
+        const frameDetail = document.getElementById("coBotFrameDetail");
+        const horizontalLabel = document.getElementById("coBotHorizontalAxisLabel");
+        const verticalLabel = document.getElementById("coBotVerticalAxisLabel");
+        if (frameLabel) {
+          frameLabel.textContent = `World frame / ${state.coBotPlane.toUpperCase()} plane`;
+        }
+        if (frameDetail) {
+          frameDetail.textContent = `Axes ${names.horizontal}-${names.vertical} in world frame`;
+        }
+        if (horizontalLabel) horizontalLabel.textContent = names.horizontal;
+        if (verticalLabel) verticalLabel.textContent = names.vertical;
       }
 
       function renderCoBotJointMode() {
@@ -1796,6 +2294,9 @@
         renderCoBotArm(state.current);
         renderCoBotReadout(state.current);
         renderCoBotGripper(state.current);
+        renderCoBotSafety(state.current);
+        renderCoBotTeachData(state.current);
+        renderCoBotPathStatus();
       }
 
       function setCoBotPlane(plane) {
@@ -1805,7 +2306,11 @@
         document.getElementById("coBotPlaneXYButton").classList.toggle("active", state.coBotPlane === "xy");
         document.getElementById("coBotPlaneXZButton").classList.toggle("active", state.coBotPlane === "xz");
         document.getElementById("coBotPlaneYZButton").classList.toggle("active", state.coBotPlane === "yz");
+        renderCoBotFrameLabels();
         renderCoBotArm(state.current);
+        renderCoBotSafety(state.current);
+        renderCoBotTeachData(state.current);
+        renderCoBotPathStatus();
       }
 
       function updateCoBotGainLabel(value) {
@@ -1816,6 +2321,7 @@
 
       function resetCoBotVisualArm() {
         coBotVisualArm = { key: "", points: [], updatedAt: 0 };
+        resetCoBotTrail();
         coBotProjection = {
           key: "",
           scale: COBOT_BASE_SCALE,
@@ -1826,6 +2332,321 @@
           shoulderY: state.coBotPlane === "xy" ? COBOT_VIEWBOX.height / 2 : 132,
           updatedAt: 0,
         };
+      }
+
+      function resetCoBotTrail() {
+        coBotTrailPoints = [];
+        coBotTrailKey = `${state.coBotSide}:${state.coBotPlane}`;
+        const trailEl = document.getElementById("coBotTrail");
+        if (trailEl) trailEl.innerHTML = "";
+      }
+
+      function coBotTcpPosition(current) {
+        const tcp = current && current.tcp && current.tcp[state.coBotSide];
+        if (!tcp || !Array.isArray(tcp.position_m)) return null;
+        const position = tcp.position_m.map(Number);
+        return position.length === 3 && position.every((value) => Number.isFinite(value))
+          ? position
+          : null;
+      }
+
+      function captureCoBotPathSample(current) {
+        const tcpPosition = coBotTcpPosition(current);
+        const joints = captureCurrentPosition();
+        if (!tcpPosition || !joints || !joints.length) return null;
+        const index = state.coBotPath.length + 1;
+        return {
+          id: `${Date.now()}-cobot-${index}`,
+          name: `Co-Bot Point ${index}`,
+          side: state.coBotSide,
+          tcp_position_m: tcpPosition,
+          joints,
+          created_at: Date.now(),
+        };
+      }
+
+      function shouldRecordCoBotSample(sample, force = false) {
+        if (force || !coBotLastRecordTcp) return true;
+        const now = performance.now();
+        if (now - coBotLastRecordAt < COBOT_RECORD_MIN_INTERVAL_MS) return false;
+        const distance = Math.hypot(
+          sample.tcp_position_m[0] - coBotLastRecordTcp[0],
+          sample.tcp_position_m[1] - coBotLastRecordTcp[1],
+          sample.tcp_position_m[2] - coBotLastRecordTcp[2],
+        );
+        return distance >= COBOT_RECORD_MIN_DISTANCE_M;
+      }
+
+      function recordCoBotPathSample(current, force = false) {
+        if (!state.coBotRecording && !force) return;
+        const sample = captureCoBotPathSample(current);
+        if (!sample || !shouldRecordCoBotSample(sample, force)) return;
+        state.coBotPath.push(sample);
+        if (state.coBotPath.length > COBOT_RECORD_LIMIT) {
+          state.coBotPath = state.coBotPath.slice(-COBOT_RECORD_LIMIT);
+        }
+        coBotLastRecordAt = performance.now();
+        coBotLastRecordTcp = sample.tcp_position_m.slice();
+        renderCoBotPathStatus();
+      }
+
+      function renderCoBotPathStatus() {
+        const panel = document.getElementById("coBotRecordPanel");
+        const status = document.getElementById("coBotPathStatus");
+        const detail = document.getElementById("coBotPathDetail");
+        const recordButton = document.getElementById("coBotRecordButton");
+        const playButton = document.getElementById("coBotPlayPathButton");
+        const clearButton = document.getElementById("coBotClearPathButton");
+        const count = state.coBotPath.length;
+        if (panel) panel.classList.toggle("recording", state.coBotRecording);
+        if (status) status.textContent = state.coBotRecording ? `Recording ${count} points` : `${count} points`;
+        if (detail) {
+          detail.textContent = count
+            ? `Recorded ${count} waypoint${count === 1 ? "" : "s"} at ${formatNumber(currentPlaybackSpeed(), 1)} rad/s`
+            : "Drag TCP or joints while recording";
+        }
+        if (recordButton) recordButton.textContent = state.coBotRecording ? "Stop" : "Record";
+        if (playButton) playButton.disabled = count === 0;
+        if (clearButton) clearButton.disabled = count === 0 && !state.coBotRecording;
+      }
+
+      function toggleCoBotPathRecording() {
+        state.coBotRecording = !state.coBotRecording;
+        if (state.coBotRecording) {
+          coBotLastRecordAt = 0;
+          coBotLastRecordTcp = null;
+          recordCoBotPathSample(state.current, true);
+          setCoBotCommandState("Recording path");
+        } else {
+          setCoBotCommandState("Path recorded", 1200);
+        }
+        renderCoBotPathStatus();
+        renderCoBotArm(state.current);
+      }
+
+      async function playCoBotPath() {
+        if (!state.coBotPath.length) return;
+        state.coBotRecording = false;
+        renderCoBotPathStatus();
+        pendingJointCommand = null;
+        pendingCoBotCommand = null;
+        setCoBotCommandState("Playing recorded path");
+        await sendCommand({
+          command: "play_sequence",
+          positions: state.coBotPath.map(savedPositionPayload),
+          speed_rad_per_sec: currentPlaybackSpeed(),
+          loop: false,
+        });
+      }
+
+      function clearCoBotPath() {
+        state.coBotRecording = false;
+        state.coBotPath = [];
+        coBotLastRecordAt = 0;
+        coBotLastRecordTcp = null;
+        renderCoBotPathStatus();
+        setCoBotCommandState("Path cleared", 900);
+        renderCoBotArm(state.current);
+      }
+
+      function setCoBotCommandState(message, ttlMs = 0) {
+        state.coBotCommandState = message || "Idle";
+        if (coBotCommandStateTimer !== null) {
+          clearTimeout(coBotCommandStateTimer);
+          coBotCommandStateTimer = null;
+        }
+        renderCoBotSafety(state.current);
+        if (ttlMs > 0) {
+          coBotCommandStateTimer = setTimeout(() => {
+            state.coBotCommandState = "Idle";
+            coBotCommandStateTimer = null;
+            renderCoBotSafety(state.current);
+          }, ttlMs);
+        }
+      }
+
+      function coBotSideJointValues(current, includeHand = true) {
+        const joints = current && Array.isArray(current.joints) ? current.joints : [];
+        const sidePrefix = state.coBotSide === "right" ? "right/R_" : "left/L_";
+        return joints
+          .filter((joint) => String(joint.name || "").startsWith(sidePrefix))
+          .filter((joint) => includeHand || !String(joint.name || "").toLowerCase().includes("hand"))
+          .map((joint) => {
+            const range = jointControlRange(joint);
+            const value = jointControlValue(joint, joint.target_rad ?? joint.value_rad);
+            const span = range.max - range.min;
+            const margin = span > 0 ? Math.min(0.08, span * 0.08) : 0;
+            const ratio = span > 0 ? clampNumber((value - range.min) / span, 0, 1) : 0.5;
+            const nearestLimitRad = span > 0
+              ? Math.min(Math.abs(value - range.min), Math.abs(range.max - value))
+              : Infinity;
+            return { joint, range, value, margin, ratio, nearestLimitRad };
+          })
+          .filter((item) =>
+            Number.isFinite(item.value) &&
+            Number.isFinite(item.range.min) &&
+            Number.isFinite(item.range.max) &&
+            item.range.max > item.range.min
+          );
+      }
+
+      function coBotActiveJointValues(current) {
+        return coBotSideJointValues(current, false);
+      }
+
+      function coBotLimitLabel(current) {
+        const values = coBotActiveJointValues(current);
+        if (!values.length) return "-";
+        const nearLimit = values.find((item) =>
+          item.value <= item.range.min + item.margin ||
+          item.value >= item.range.max - item.margin
+        );
+        if (!nearLimit) return "Clear";
+        const name = String(nearLimit.joint.name || "Joint").split("/").pop();
+        return `${name} near limit`;
+      }
+
+      function coBotNearestLimitDetail(current) {
+        const values = coBotSideJointValues(current);
+        if (!values.length) return "Limit detail waiting";
+        const nearest = values.reduce((best, item) =>
+          item.nearestLimitRad < best.nearestLimitRad ? item : best
+        );
+        const name = String(nearest.joint.name || "Joint").split("/").pop();
+        const degrees = nearest.nearestLimitRad * 57.295779513;
+        return `${name}: ${formatNumber(degrees, 1)} deg to nearest limit`;
+      }
+
+      function coBotReachLabel(current) {
+        const tcp = current && current.tcp && current.tcp[state.coBotSide];
+        if (!tcp || !Array.isArray(tcp.position_m)) return "-";
+        const shoulder = COBOT_SHOULDER_POSITIONS_M[state.coBotSide];
+        const position = tcp.position_m.map(Number);
+        if (!shoulder || position.length !== 3 || !position.every((value) => Number.isFinite(value))) {
+          return "-";
+        }
+        const reach = Math.hypot(
+          position[0] - shoulder[0],
+          position[1] - shoulder[1],
+          position[2] - shoulder[2],
+        );
+        return `${formatNumber(reach, 3)} m`;
+      }
+
+      function renderCoBotSafety(current) {
+        const status = document.getElementById("coBotSafetyState");
+        const text = document.getElementById("coBotSafetyText");
+        const command = document.getElementById("coBotCommandState");
+        const reach = document.getElementById("coBotReachState");
+        const limit = document.getElementById("coBotLimitState");
+        if (!status || !text || !command || !reach || !limit) return;
+
+        const hasTcp = Boolean(
+          current &&
+          current.tcp &&
+          current.tcp[state.coBotSide] &&
+          Array.isArray(current.tcp[state.coBotSide].position_m)
+        );
+        const moving = coBotDragActive || coBotJointDrag;
+        const commandBusy = coBotCommandInFlight || commandInFlight;
+        const limitText = coBotLimitLabel(current);
+        const limitWatch = limitText !== "Clear" && limitText !== "-";
+        const safetyText = !hasTcp
+          ? "Waiting"
+          : moving
+            ? "Moving"
+            : limitWatch
+              ? "Limit Watch"
+              : "Live";
+        const safetyClass = !hasTcp
+          ? "warning"
+          : moving
+            ? "moving"
+            : limitWatch
+              ? "warning"
+              : "live";
+
+        status.className = `cobot-status-pill ${safetyClass}`;
+        text.textContent = safetyText;
+        command.textContent = commandBusy ? "Sending" : state.coBotCommandState;
+        reach.textContent = coBotReachLabel(current);
+        limit.textContent = limitText;
+      }
+
+      function quaternionToEulerDegrees(quaternion) {
+        if (!Array.isArray(quaternion) || quaternion.length !== 4) return null;
+        const [w, x, y, z] = quaternion.map(Number);
+        if (![w, x, y, z].every((value) => Number.isFinite(value))) return null;
+
+        const sinrCosp = 2 * (w * x + y * z);
+        const cosrCosp = 1 - 2 * (x * x + y * y);
+        const roll = Math.atan2(sinrCosp, cosrCosp);
+
+        const sinp = 2 * (w * y - z * x);
+        const pitch = Math.abs(sinp) >= 1
+          ? Math.sign(sinp) * Math.PI / 2
+          : Math.asin(sinp);
+
+        const sinyCosp = 2 * (w * z + x * y);
+        const cosyCosp = 1 - 2 * (y * y + z * z);
+        const yaw = Math.atan2(sinyCosp, cosyCosp);
+
+        return {
+          roll: roll * 57.295779513,
+          pitch: pitch * 57.295779513,
+          yaw: yaw * 57.295779513,
+        };
+      }
+
+      function coBotJointDisplayName(joint) {
+        return String(joint.name || "Joint")
+          .split("/")
+          .pop()
+          .replace(/^L_/, "")
+          .replace(/^R_/, "");
+      }
+
+      function renderCoBotJointReadout(current) {
+        const listEl = document.getElementById("coBotJointReadout");
+        if (!listEl) return;
+        const values = coBotSideJointValues(current);
+        if (!values.length) {
+          listEl.innerHTML = `<div class="tcp-vector">Waiting for joint telemetry</div>`;
+          return;
+        }
+
+        listEl.innerHTML = values.map((item) => {
+          const joint = item.joint;
+          const nearLimit = item.value <= item.range.min + item.margin ||
+            item.value >= item.range.max - item.margin;
+          const active = coBotJointDrag && coBotJointDrag.jointId === Number(joint.joint_id);
+          const valueDeg = item.value * 57.295779513;
+          return `
+            <div class="cobot-joint-row${active ? " active" : ""}${nearLimit ? " limit" : ""}">
+              <div class="cobot-joint-name">${escapeHtml(coBotJointDisplayName(joint))}</div>
+              <div class="cobot-joint-value">${formatNumber(valueDeg, 1)} deg</div>
+              <div class="cobot-limit-meter" title="${escapeHtml(coBotNearestLimitDetail({ joints: [joint] }))}">
+                <span class="cobot-limit-fill" style="width: ${Math.round(item.ratio * 100)}%"></span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderCoBotTeachData(current) {
+        renderCoBotFrameLabels();
+        const rollEl = document.getElementById("coBotRoll");
+        const pitchEl = document.getElementById("coBotPitch");
+        const yawEl = document.getElementById("coBotYaw");
+        const limitDetailEl = document.getElementById("coBotLimitDetail");
+        const tcp = current && current.tcp && current.tcp[state.coBotSide];
+        const euler = tcp ? quaternionToEulerDegrees(tcp.quaternion_wxyz) : null;
+
+        if (rollEl) rollEl.textContent = euler ? `${formatNumber(euler.roll, 1)} deg` : "-";
+        if (pitchEl) pitchEl.textContent = euler ? `${formatNumber(euler.pitch, 1)} deg` : "-";
+        if (yawEl) yawEl.textContent = euler ? `${formatNumber(euler.yaw, 1)} deg` : "-";
+        if (limitDetailEl) limitDetailEl.textContent = coBotNearestLimitDetail(current);
+        renderCoBotJointReadout(current);
       }
 
       function normalizeCoBotJoint(rawJoint) {
@@ -2088,11 +2909,200 @@
         }));
       }
 
+      function coBotTcpPoint(points) {
+        return points.find((point) => point.role === "tcp") || points[points.length - 1] || null;
+      }
+
+      function coBotPreviewMagnitude() {
+        return Math.hypot(coBotPreviewDelta[0], coBotPreviewDelta[1], coBotPreviewDelta[2]);
+      }
+
+      function coBotPreviewScreenOffset() {
+        const projection = coBotProjection || {};
+        const axes = projection.axes || coBotPlaneAxes();
+        const scale = projection.scale > 0 ? projection.scale : COBOT_BASE_SCALE;
+        return {
+          x: coBotPreviewDelta[axes.horizontal] * scale,
+          y: -coBotPreviewDelta[axes.vertical] * scale,
+        };
+      }
+
+      function shiftedCoBotPoints(points, offset) {
+        return points.map((point) => ({
+          ...point,
+          x: point.x + offset.x,
+          y: point.y + offset.y,
+        }));
+      }
+
+      function renderCoBotGhost(points) {
+        const ghostLine = document.getElementById("coBotGhostLine");
+        const ghostTcp = document.getElementById("coBotGhostTcp");
+        const dragVector = document.getElementById("coBotDragVector");
+        if (!ghostLine || !ghostTcp || !dragVector) return;
+
+        const tcpPoint = coBotTcpPoint(points);
+        const visible = coBotDragActive && tcpPoint && coBotPreviewMagnitude() > 1e-5;
+        ghostLine.classList.toggle("visible", Boolean(visible));
+        ghostTcp.classList.toggle("visible", Boolean(visible));
+        dragVector.classList.toggle("visible", Boolean(visible));
+        if (!visible) {
+          ghostLine.setAttribute("points", "");
+          return;
+        }
+
+        const offset = coBotPreviewScreenOffset();
+        const ghostPoints = shiftedCoBotPoints(points, offset);
+        const ghostLinePoints = ghostPoints
+          .map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`)
+          .join(" ");
+        const ghostTcpPoint = coBotTcpPoint(ghostPoints);
+        ghostLine.setAttribute("points", ghostLinePoints);
+        ghostTcp.setAttribute("cx", ghostTcpPoint.x.toFixed(1));
+        ghostTcp.setAttribute("cy", ghostTcpPoint.y.toFixed(1));
+        dragVector.setAttribute("x1", tcpPoint.x.toFixed(1));
+        dragVector.setAttribute("y1", tcpPoint.y.toFixed(1));
+        dragVector.setAttribute("x2", ghostTcpPoint.x.toFixed(1));
+        dragVector.setAttribute("y2", ghostTcpPoint.y.toFixed(1));
+      }
+
+      function pushCoBotTrailPoint(point) {
+        const key = `${state.coBotSide}:${state.coBotPlane}`;
+        if (coBotTrailKey !== key) {
+          resetCoBotTrail();
+        }
+        const lastPoint = coBotTrailPoints[coBotTrailPoints.length - 1];
+        if (
+          lastPoint &&
+          Math.hypot(point.x - lastPoint.x, point.y - lastPoint.y) < COBOT_TRAIL_MIN_PX
+        ) {
+          return;
+        }
+        coBotTrailPoints.push(point);
+        if (coBotTrailPoints.length > COBOT_TRAIL_LIMIT) {
+          coBotTrailPoints = coBotTrailPoints.slice(-COBOT_TRAIL_LIMIT);
+        }
+      }
+
+      function renderCoBotTrail(points) {
+        const trailEl = document.getElementById("coBotTrail");
+        const tcpPoint = coBotTcpPoint(points);
+        if (!trailEl || !tcpPoint) {
+          resetCoBotTrail();
+          return;
+        }
+
+        const offset = coBotDragActive && coBotPreviewMagnitude() > 1e-5
+          ? coBotPreviewScreenOffset()
+          : { x: 0, y: 0 };
+        pushCoBotTrailPoint({
+          x: tcpPoint.x + offset.x,
+          y: tcpPoint.y + offset.y,
+        });
+
+        const count = Math.max(coBotTrailPoints.length, 1);
+        trailEl.innerHTML = coBotTrailPoints.map((point, index) => {
+          const age = (index + 1) / count;
+          const opacity = 0.08 + age * 0.42;
+          const radius = 2.4 + age * 3.8;
+          return `
+            <circle
+              class="cobot-trail-dot"
+              cx="${point.x.toFixed(1)}"
+              cy="${point.y.toFixed(1)}"
+              r="${radius.toFixed(1)}"
+              style="opacity: ${opacity.toFixed(2)}"
+            ></circle>
+          `;
+        }).join("");
+      }
+
+      function renderCoBotWorkspaceZones(points) {
+        const comfort = document.getElementById("coBotWorkspaceComfort");
+        const maxZone = document.getElementById("coBotWorkspaceMax");
+        if (!comfort || !maxZone) return;
+        const visible = points.length > 0 && coBotProjection && coBotProjection.scale > 0;
+        comfort.classList.toggle("visible", visible);
+        maxZone.classList.toggle("visible", visible);
+        if (!visible) return;
+
+        const shoulder = coBotShoulderScreen();
+        const comfortRadius = COBOT_COMFORT_REACH_M * coBotProjection.scale;
+        const maxRadius = COBOT_MAX_REACH_M * coBotProjection.scale;
+        [comfort, maxZone].forEach((zone, index) => {
+          const radius = index === 0 ? comfortRadius : maxRadius;
+          zone.setAttribute("cx", shoulder.x.toFixed(1));
+          zone.setAttribute("cy", shoulder.y.toFixed(1));
+          zone.setAttribute("rx", Math.min(radius, COBOT_VIEWBOX.width * 0.46).toFixed(1));
+          zone.setAttribute("ry", Math.min(radius, COBOT_VIEWBOX.height * 0.46).toFixed(1));
+        });
+      }
+
+      function renderCoBotRecordedPath(points = []) {
+        const pathEl = document.getElementById("coBotRecordedPath");
+        if (!pathEl || !coBotProjection || coBotProjection.scale <= 0) return;
+        if (!points.length) {
+          pathEl.classList.remove("visible");
+          pathEl.setAttribute("points", "");
+          return;
+        }
+        const axes = coBotProjection.axes || coBotPlaneAxes();
+        const pathPoints = state.coBotPath
+          .filter((sample) => sample.side === state.coBotSide)
+          .map((sample) => {
+            const position = Array.isArray(sample.tcp_position_m)
+              ? sample.tcp_position_m.map(Number)
+              : [];
+            if (position.length !== 3 || !position.every((value) => Number.isFinite(value))) {
+              return null;
+            }
+            return {
+              x: coBotProjection.shoulderX + ((position[axes.horizontal] - coBotProjection.anchorH) * coBotProjection.scale),
+              y: coBotProjection.shoulderY - ((position[axes.vertical] - coBotProjection.anchorV) * coBotProjection.scale),
+            };
+          })
+          .filter(Boolean);
+
+        pathEl.classList.toggle("visible", pathPoints.length > 1);
+        pathEl.setAttribute(
+          "points",
+          pathPoints.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ")
+        );
+      }
+
+      function coBotHiddenAxis() {
+        const axes = coBotPlaneAxes();
+        return [0, 1, 2].find((axis) => axis !== axes.horizontal && axis !== axes.vertical) ?? 1;
+      }
+
+      function renderCoBotArmShadow(points) {
+        const shadow = document.getElementById("coBotArmShadow");
+        if (!shadow) return;
+        if (!points.length) {
+          shadow.setAttribute("points", "");
+          return;
+        }
+
+        const hiddenAxis = coBotHiddenAxis();
+        const shoulder = COBOT_SHOULDER_POSITIONS_M[state.coBotSide] || [0, 0, 0];
+        const shadowPoints = points.map((point) => {
+          const position = Array.isArray(point.position_m) ? point.position_m : shoulder;
+          const depth = clampNumber((position[hiddenAxis] - shoulder[hiddenAxis]) * 160, -18, 18);
+          return `${(point.x + 12 + depth * 0.45).toFixed(1)},${(point.y + 17 - depth * 0.18).toFixed(1)}`;
+        }).join(" ");
+        shadow.setAttribute("points", shadowPoints);
+      }
+
       function renderCoBotArm(current) {
         const points = projectCoBotPoints(coBotArmPoints(current));
         const linePoints = points.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
+        renderCoBotWorkspaceZones(points);
+        renderCoBotRecordedPath(points);
+        renderCoBotArmShadow(points);
         document.getElementById("coBotArmHalo").setAttribute("points", linePoints);
         document.getElementById("coBotArmLine").setAttribute("points", linePoints);
+        renderCoBotGhost(points);
+        renderCoBotTrail(points);
 
         const nodesEl = document.getElementById("coBotNodes");
         if (!points.length) {
@@ -2150,6 +3160,8 @@
           document.getElementById("coBotX").textContent = "-";
           document.getElementById("coBotY").textContent = "-";
           document.getElementById("coBotZ").textContent = "-";
+          renderCoBotSafety(current);
+          renderCoBotTeachData(current);
           return;
         }
 
@@ -2162,6 +3174,8 @@
         document.getElementById("coBotX").textContent = `${formatNumber(position[0], 4)} m`;
         document.getElementById("coBotY").textContent = `${formatNumber(position[1], 4)} m`;
         document.getElementById("coBotZ").textContent = `${formatNumber(position[2], 4)} m`;
+        renderCoBotSafety(current);
+        renderCoBotTeachData(current);
       }
 
       function renderCoBotDelta(delta = [0, 0, 0]) {
@@ -2216,10 +3230,13 @@
         const command = pendingCoBotCommand;
         pendingCoBotCommand = null;
         coBotCommandInFlight = true;
+        renderCoBotSafety(state.current);
         try {
           await sendCommand(command);
+          setCoBotCommandState("TCP target sent", 800);
         } finally {
           coBotCommandInFlight = false;
+          renderCoBotSafety(state.current);
           if (pendingCoBotCommand !== null) drainCoBotCommandQueue();
         }
       }
@@ -2270,6 +3287,7 @@
           lastValue: startValue,
         };
         activeSliderId = Number(jointId);
+        setCoBotCommandState("Dragging joint");
         document.getElementById("coBotSvg").setPointerCapture(event.pointerId);
         event.currentTarget.classList.add("dragging");
         renderCoBotJointDelta(coBotJointDrag.jointName, startValue);
@@ -2304,6 +3322,7 @@
           queueJointCommand(drag.jointId, drag.lastValue, true);
         }
         renderCoBotDelta();
+        setCoBotCommandState("Joint target sent", 900);
         if (render) {
           renderCoBotArm(state.current);
           renderCoBotReadout(state.current);
@@ -2317,6 +3336,7 @@
         coBotDragActive = true;
         coBotPreviewDelta = [0, 0, 0];
         coBotLastPointer = { x: event.clientX, y: event.clientY };
+        setCoBotCommandState("Dragging TCP");
         document.getElementById("coBotSvg").setPointerCapture(event.pointerId);
         event.currentTarget.classList.add("dragging");
         renderCoBotArm(state.current);
@@ -2366,6 +3386,7 @@
         coBotLastPointer = null;
         coBotPreviewDelta = [0, 0, 0];
         renderCoBotDelta();
+        setCoBotCommandState("TCP released", 900);
         if (render) {
           renderCoBotArm(state.current);
           renderCoBotReadout(state.current);
@@ -2592,6 +3613,8 @@
         renderCoBotReadout(null);
         renderCoBotArm(null);
         renderCoBotGripper(null);
+        renderCoBotSafety(null);
+        renderCoBotPathStatus();
       }
 
       function renderSummary(current) {
@@ -2603,7 +3626,12 @@
         renderTcpGripper(current);
         renderCoBotReadout(current);
         renderCoBotGripper(current);
+        renderCoBotSafety(current);
+        renderCoBotPathStatus();
         if (state.controlMode === "cobot") {
+          if (state.coBotRecording) {
+            recordCoBotPathSample(current);
+          }
           renderCoBotArm(current);
         }
       }
@@ -2681,6 +3709,7 @@
         const command = pendingJointCommand;
         pendingJointCommand = null;
         commandInFlight = true;
+        renderCoBotSafety(state.current);
         try {
           await fetch("/api/command", {
             method: "POST",
@@ -2689,6 +3718,7 @@
           });
         } finally {
           commandInFlight = false;
+          renderCoBotSafety(state.current);
           if (pendingJointCommand !== null) drainCommandQueue();
         }
       }
@@ -2696,6 +3726,39 @@
       async function sendResetCommand() {
         pendingJointCommand = null;
         await sendCommand({ command: "reset_pose" });
+      }
+
+      async function sendCoBotStopCommand() {
+        pendingCoBotCommand = null;
+        pendingJointCommand = null;
+        pendingTcpCommand = null;
+        state.coBotRecording = false;
+        if (coBotJointDrag) {
+          coBotJointDrag = null;
+          activeSliderId = null;
+        }
+        if (coBotDragActive) {
+          stopCoBotTcpDrag(null, false);
+        }
+        setCoBotCommandState("Stop requested");
+        await sendCommand({ command: "stop_motion" });
+        setCoBotCommandState("Holding position", 1200);
+        renderCoBotPathStatus();
+        renderCoBotArm(state.current);
+        renderCoBotReadout(state.current);
+      }
+
+      async function resetCoBotPose() {
+        pendingCoBotCommand = null;
+        state.coBotRecording = false;
+        stopCoBotTcpDrag(null, false);
+        setCoBotCommandState("Reset requested");
+        await sendResetCommand();
+        resetCoBotVisualArm();
+        setCoBotCommandState("Reset pose sent", 1200);
+        renderCoBotPathStatus();
+        renderCoBotArm(state.current);
+        renderCoBotReadout(state.current);
       }
 
       function renderTable(current) {
@@ -2895,6 +3958,7 @@
       setControlMode("joint");
       setTcpSide("left");
       setCoBotSide("left");
+      renderCoBotPathStatus();
       renderSavedPositions();
       refresh();
       setInterval(refresh, 100);

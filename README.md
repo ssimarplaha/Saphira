@@ -56,10 +56,43 @@ python3 src/kinematics/tcp_kinematics.py --side left --qpos 0 -0.4 0.7 0 0.2 0
 python3 src/kinematics/tcp_kinematics.py --side left --target -0.06 -0.02 0.02
 ```
 
+## Arduino PWM Bridge
+
+The simulation can optionally mirror MuJoCo joint targets to an Arduino over USB
+serial. The Arduino sketch receives line-based commands and writes PWM values to
+a PCA9685 board or compatible motor-controller input.
+
+The hardware path is disabled by default. Calibrate one joint at a time in
+`config/robot_hardware.json`, set that joint's `enabled` value to `true`, then
+dry-run before powering motors:
+
+```bash
+python3 src/mujoco/joint_teleop.py --dry-run-hardware
+```
+
+Run against a connected Arduino after the dry-run output looks correct:
+
+```bash
+python3 src/mujoco/joint_teleop.py --arduino --arduino-port /dev/cu.usbmodem1101
+```
+
+Useful hardware files:
+
+| File | Purpose |
+| --- | --- |
+| `config/robot_hardware.json` | Joint-to-channel mapping and angle-to-PWM calibration. |
+| `src/hardware/arduino_pwm.py` | Python serial bridge used by `joint_teleop.py`. |
+| `firmware/arduino/with_communication/with_communication.ino` | Arduino firmware for `P,channel,pwm`, `N,channel,pwm`, `H`, `S`, `OFF`, and `PING` commands. |
+
+The firmware validates channel and PWM ranges, accepts heartbeat commands, and
+returns all channels to the neutral PWM if commands stop arriving.
+
 ## Project Map
 
 ```text
 .
+|-- config/
+|   `-- robot_hardware.json       # Real robot joint-to-PWM calibration
 |-- dashboard/
 |   `-- index.html                 # Browser UI for joint, TCP, Co-Bot, and playback controls
 |-- data/
@@ -73,8 +106,11 @@ python3 src/kinematics/tcp_kinematics.py --side left --target -0.06 -0.02 0.02
 |   |-- joint_position_actuators.xml
 |   |-- keyframe_ctrl.xml
 |   `-- assets/                    # STL files referenced by the active XML
+|-- firmware/
+|   `-- arduino/with_communication # Arduino serial-to-PWM sketch
 |-- src/
 |   |-- dashboard_server.py        # Local HTTP API and static file server
+|   |-- hardware/arduino_pwm.py    # Optional Arduino PWM bridge
 |   |-- mujoco/joint_teleop.py     # Main simulation, dashboard bridge, and control loop
 |   `-- kinematics/tcp_kinematics.py # FK, IK, Jacobian, orientation helpers
 |-- requirements.txt
@@ -90,6 +126,8 @@ flowchart TD
     Server --> CommandFile["data/joint_teleop_command.json"]
     Sim["MuJoCo joint teleop"] --> StateFile["data/joint_teleop_state.json"]
     Sim --> HistoryFile["data/joint_teleop_history.jsonl"]
+    Sim -. optional .-> Bridge["Arduino PWM bridge"]
+    Bridge -. serial .-> Arduino["Arduino and PWM driver"]
     Server --> StateFile
     Server --> HistoryFile
     CommandFile --> Sim

@@ -26,8 +26,12 @@ from kinematics.tcp_kinematics import (
     tcp_jacobian,
     tcp_poses,
 )
+from hardware.arduino_pwm import ArduinoPwmBridge, HardwareConfigError
 
 DEFAULT_MODEL_PATH = Path(__file__).resolve().parents[2] / "model" / "scene.xml"
+DEFAULT_HARDWARE_CONFIG_PATH = (
+    Path(__file__).resolve().parents[2] / "config" / "robot_hardware.json"
+)
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 STATE_PATH = DATA_DIR / "joint_teleop_state.json"
 HISTORY_PATH = DATA_DIR / "joint_teleop_history.jsonl"
@@ -124,11 +128,13 @@ class JointTeleop:
         step: float,
         smoothing: float,
         telemetry_hz: float,
+        hardware_bridge: ArduinoPwmBridge | None = None,
     ) -> None:
         self.model_path = model_path
         self.step = max(step, MIN_STEP)
         self.smoothing = max(smoothing, 0.0)
         self.telemetry_interval = 1.0 / max(telemetry_hz, 1.0)
+        self.hardware_bridge = hardware_bridge
 
         self.model = mujoco.MjModel.from_xml_path(str(model_path))
         self.data = mujoco.MjData(self.model)
@@ -271,6 +277,34 @@ class JointTeleop:
                 float(self.control_qpos[qpos_address]),
             )
 
+    def hardware_status_snapshot(self) -> dict:
+        if self.hardware_bridge is None:
+            return {"enabled": False}
+        return self.hardware_bridge.status_snapshot()
+
+    def hardware_joint_targets(self) -> dict[str, float]:
+        targets = {}
+        for joint_id in self.editable_joints:
+            qpos_address = self.joint_qpos_address(joint_id)
+            targets[self.joint_name(joint_id)] = float(self.control_qpos[qpos_address])
+        return targets
+
+    def sync_hardware_controls(self, *, force: bool = False) -> None:
+        if self.hardware_bridge is None:
+            return
+        try:
+            self.hardware_bridge.send_joint_targets(
+                self.hardware_joint_targets(),
+                force=force,
+            )
+        except Exception as error:
+            print(f"[arduino] output disabled after write error: {error}")
+            try:
+                self.hardware_bridge.close()
+            except Exception:
+                pass
+            self.hardware_bridge = None
+
     def joint_target_error(self) -> float:
         errors = []
         for joint_id in self.editable_joints:
@@ -370,6 +404,7 @@ class JointTeleop:
                 "speed_rad_per_sec": self.playback_speed,
                 "loop": self.playback_loop,
             },
+            "hardware": self.hardware_status_snapshot(),
             "tcp": tcp_snapshot,
             "arms": self.build_arm_snapshot(tcp_snapshot),
             "joint_count": len(joints),
@@ -485,6 +520,8 @@ class JointTeleop:
             self.apply_dashboard_joint_command(command)
         elif command_type == "reset_pose":
             self.reset_pose()
+        elif command_type == "stop_motion":
+            self.stop_motion()
         elif command_type == "play_sequence":
             self.start_playback(command)
         elif command_type == "stop_playback":
@@ -864,6 +901,7 @@ class JointTeleop:
         self.sim_time_accumulator = 0.0
         self.sync_actuator_controls()
         mujoco.mj_forward(self.model, self.data)
+        self.sync_hardware_controls(force=True)
 
     def step_simulation(self, dt: float) -> bool:
         if dt <= 0:
@@ -886,6 +924,7 @@ class JointTeleop:
                 self.control_qpos[:] = self.target_qpos
 
             self.sync_actuator_controls()
+            self.sync_hardware_controls()
             mujoco.mj_step(self.model, self.data)
             self.sim_time_accumulator -= timestep
 
@@ -929,6 +968,14 @@ class JointTeleop:
         self.print_selected_joint()
         self.print_joint_values()
         self.export_snapshot("reset_pose")
+
+    def stop_motion(self) -> None:
+        self.stop_playback(export=False)
+        self.stop_tcp_velocity_control()
+        self.target_qpos[:] = self.data.qpos
+        self.apply_pose()
+        print("[stop] holding current pose")
+        self.export_snapshot("stop_motion", append_history=False)
 
     def key_callback(self, window, key: int, _scancode: int, action: int, _mods: int) -> None:
         if action not in (glfw.PRESS, glfw.REPEAT):
@@ -1142,12 +1189,70 @@ def parse_args() -> argparse.Namespace:
         default=True,
         help="Open the dashboard in the default browser (default: enabled).",
     )
+    parser.add_argument(
+        "--arduino",
+        action="store_true",
+        help="Send joint targets to an Arduino/PCA9685 PWM bridge.",
+    )
+    parser.add_argument(
+        "--arduino-port",
+        help="Serial port for the Arduino, for example /dev/cu.usbmodem1101.",
+    )
+    parser.add_argument(
+        "--arduino-baud",
+        type=int,
+        help="Override the Arduino baud rate from the hardware config.",
+    )
+    parser.add_argument(
+        "--arduino-config",
+        type=Path,
+        default=DEFAULT_HARDWARE_CONFIG_PATH,
+        help=f"Path to hardware calibration JSON (default: {DEFAULT_HARDWARE_CONFIG_PATH}).",
+    )
+    parser.add_argument(
+        "--arduino-rate-hz",
+        type=float,
+        help="Override the hardware output rate from the hardware config.",
+    )
+    parser.add_argument(
+        "--arduino-ack",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Read Arduino OK/ERR responses after writes.",
+    )
+    parser.add_argument(
+        "--dry-run-hardware",
+        action="store_true",
+        help="Print Arduino PWM commands without opening a serial port.",
+    )
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
     dashboard_server = None
+    hardware_bridge = None
+    hardware_requested = args.arduino or args.dry_run_hardware
+    if hardware_requested:
+        try:
+            hardware_bridge = ArduinoPwmBridge.from_config_file(
+                args.arduino_config.resolve(),
+                port=args.arduino_port,
+                dry_run=args.dry_run_hardware,
+                baud=args.arduino_baud,
+                read_ack=args.arduino_ack,
+                rate_hz=args.arduino_rate_hz,
+            )
+            hardware_bridge.connect()
+        except HardwareConfigError as error:
+            raise SystemExit(f"Arduino bridge did not start: {error}") from error
+
+        if not hardware_bridge.enabled_joint_names:
+            print(
+                "[arduino] no joints are enabled in the hardware config; "
+                "set enabled=true after calibrating each channel."
+            )
+
     if args.dashboard:
         try:
             dashboard_server, _url = start_dashboard_server(
@@ -1164,8 +1269,11 @@ def main() -> None:
             step=args.step,
             smoothing=args.smoothing,
             telemetry_hz=args.telemetry_hz,
+            hardware_bridge=hardware_bridge,
         ).run()
     finally:
+        if hardware_bridge is not None:
+            hardware_bridge.close()
         if dashboard_server is not None:
             dashboard_server.shutdown()
             dashboard_server.server_close()

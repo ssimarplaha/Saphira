@@ -181,6 +181,13 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 "created_at": time.time(),
             }
 
+        if command_type == "stop_motion":
+            return {
+                "command_id": payload.get("command_id") or str(time.time_ns()),
+                "command": "stop_motion",
+                "created_at": time.time(),
+            }
+
         if command_type == "play_sequence":
             positions = self.normalize_positions(payload.get("positions"))
             try:
