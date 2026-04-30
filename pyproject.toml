@@ -8,6 +8,20 @@ version = "0.1.0"
 description = "Robot dashboard and MuJoCo joint teleop code for Athena."
 readme = "Docs/README.md"
 requires-python = ">=3.11"
+dependencies = [
+    "glfw==2.10.0",
+    "mujoco==3.6.0",
+    "numpy==2.4.3",
+    "pyserial==3.5",
+]
+
+[project.scripts]
+athena = "athena.cli:main"
+athena-sim = "athena.cli:sim_main"
+athena-dashboard = "athena.cli:dashboard_main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]

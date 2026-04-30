@@ -11,6 +11,15 @@ unused meshes, Arduino sketches, and backup scripts have been moved out of the
 active project so this repository can focus on the dashboard and robot learning
 flow.
 
+## Focused Documentation
+
+- [Dashboard documentation](dashboard.md) explains the dashboard modes, server
+  API, telemetry flow, and screenshots.
+- [Kinematics and math](kinematics.md) explains forward kinematics, inverse
+  kinematics, Jacobians, orientation math, and flow charts.
+- [Arduino PWM bridge](arduino.md) explains the optional real-hardware output
+  path.
+
 ## Learning Goals
 
 This project is useful for learning:
@@ -36,16 +45,30 @@ pip install -r requirements.txt
 Run the robot simulation and dashboard together:
 
 ```bash
-python3 src/mujoco/joint_teleop.py
+./bin/athena sim
 ```
 
 The teleop program starts the MuJoCo simulation, starts the local dashboard
 server, and opens the dashboard in the browser.
 
+For an installed app-style command, install the project in editable mode:
+
+```bash
+pip install -e .
+athena sim
+```
+
 Run only the dashboard server when you already have telemetry files:
 
 ```bash
-python3 src/dashboard_server.py
+./bin/athena dashboard
+```
+
+The installed shortcut commands also work directly:
+
+```bash
+athena-sim
+athena-dashboard
 ```
 
 Run TCP kinematics from the command line:
@@ -67,13 +90,13 @@ The hardware path is disabled by default. Calibrate one joint at a time in
 dry-run before powering motors:
 
 ```bash
-python3 src/mujoco/joint_teleop.py --dry-run-hardware
+./bin/athena sim --dry-run-hardware
 ```
 
 Run against a connected Arduino after the dry-run output looks correct:
 
 ```bash
-python3 src/mujoco/joint_teleop.py --arduino --arduino-port /dev/cu.usbmodem1101
+./bin/athena sim --arduino --arduino-port /dev/cu.usbmodem1101
 ```
 
 Useful hardware files:

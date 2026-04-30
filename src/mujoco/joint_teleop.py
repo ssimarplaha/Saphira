@@ -92,6 +92,25 @@ DASHBOARD_HAND_JOINT_LIMITS_RAD = {
     "left/L_Hand": (0.0, float(np.deg2rad(50.0))),
     "right/R_Hand": (float(np.deg2rad(-50.0)), 0.0),
 }
+OPENAXIS_BANNER = r"""
+   ____                               _
+  / __ \                             (_)
+ | |  | |_ __   ___ _ __   __ _ __  ___  ___
+ | |  | | '_ \ / _ \ '_ \ / _` |\ \/ / |/ __|
+ | |__| | |_) |  __/ | | | (_| | >  <| |\__\
+ \____/| .__/ \___|_| |_|\__,_|/_/\_\_||___/
+        | |
+        |_|
+ -------------------------------------------------
+        _____             _     _
+       / ____|           | |   (_)
+      | (___   __ _ _ __ | |__  _ _ __ __ _
+       \___ \ / _` | '_ \| '_ \| | '__/ _` |
+       ____) | (_| | |_) | | | | | | | (_| |
+      |_____/ \__,_| .__/|_| |_|_|_|  \__,_|
+                   | |
+                   |_|
+""".strip("\n")
 
 
 def start_dashboard_server(
@@ -121,7 +140,6 @@ def start_dashboard_server(
     server_thread.start()
 
     url = f"http://{host}:{server.server_port}"
-    print(f"Dashboard running at {url}")
     if open_browser:
         webbrowser.open(url)
 
@@ -170,6 +188,7 @@ class JointTeleop:
         browser_view_width: int,
         browser_view_height: int,
         browser_view_fps: float,
+        dashboard_url: str | None = None,
         hardware_bridge: ArduinoPwmBridge | None = None,
     ) -> None:
         self.model_path = model_path
@@ -188,6 +207,7 @@ class JointTeleop:
         self.browser_view_height = max(int(browser_view_height), 180)
         self.browser_view_interval = 1.0 / max(browser_view_fps, 1.0)
         self.last_browser_view_frame_time = 0.0
+        self.dashboard_url = dashboard_url
         self.hardware_bridge = hardware_bridge
 
         self.model = mujoco.MjModel.from_xml_path(str(model_path))
@@ -386,6 +406,16 @@ class JointTeleop:
             delta[qpos_address] = target_qpos[qpos_address] - source_qpos[qpos_address]
         return delta
 
+    def print_startup_banner(self) -> None:
+        print("")
+        print(OPENAXIS_BANNER)
+        print("")
+        print("Openaxis Athena")
+        if self.dashboard_url:
+            print(f"Dashboard: {self.dashboard_url}")
+        print(f"Viewer: {self.viewer_mode}")
+        print("")
+
     def print_help(self) -> None:
         if self.native_view_enabled:
             print("\nManual joint controls")
@@ -398,14 +428,15 @@ class JointTeleop:
             print("  Mouse drag    : rotate, pan, zoom camera")
             print("  Mouse wheel   : zoom camera")
         else:
-            print("\nDashboard controls")
-            print("  Use the browser dashboard for joint, TCP, and Co-Bot control.")
-            print("  Press Ctrl+C in this terminal to stop teleop.")
-        if self.browser_view_enabled:
+            self.print_startup_banner()
+        if self.native_view_enabled and self.browser_view_enabled:
             print("  Browser view  : live MuJoCo render in the dashboard")
         print("")
 
     def print_selected_joint(self) -> None:
+        if not self.native_view_enabled:
+            return
+
         joint_id = self.joint_id()
         qpos_address = self.joint_qpos_address(joint_id)
         target_rad = float(self.target_qpos[qpos_address])
@@ -603,7 +634,7 @@ class JointTeleop:
         if command_type == "set_joint":
             self.apply_dashboard_joint_command(command)
         elif command_type == "reset_pose":
-            self.reset_pose()
+            self.reset_pose(command)
         elif command_type == "stop_motion":
             self.stop_motion()
         elif command_type == "play_sequence":
@@ -1043,15 +1074,26 @@ class JointTeleop:
         self.print_selected_joint()
         self.export_snapshot("step_size")
 
-    def reset_pose(self) -> None:
+    def reset_pose(self, command: dict | None = None) -> None:
         self.stop_playback(export=False)
         self.stop_tcp_velocity_control()
-        self.target_qpos[:] = self.reset_qpos
-        self.apply_pose()
-        print("[reset] restored initial pose")
+        try:
+            requested_speed = float(
+                (command or {}).get("speed_rad_per_sec", DEFAULT_PLAYBACK_SPEED)
+            )
+        except (TypeError, ValueError):
+            requested_speed = DEFAULT_PLAYBACK_SPEED
+
+        self.playback_waypoints = [self.reset_qpos.copy()]
+        self.playback_index = 0
+        self.playback_speed = float(
+            np.clip(requested_speed, MIN_PLAYBACK_SPEED, MAX_PLAYBACK_SPEED)
+        )
+        self.playback_loop = False
+        self.playback_active = True
+        print(f"[reset] moving to initial pose at {self.playback_speed:.2f} rad/s")
         self.print_selected_joint()
-        self.print_joint_values()
-        self.export_snapshot("reset_pose")
+        self.export_snapshot("reset_pose_start")
 
     def stop_motion(self) -> None:
         self.stop_playback(export=False)
@@ -1227,9 +1269,7 @@ class JointTeleop:
         if self.rendering_enabled:
             self.setup_window()
         self.apply_pose()
-        self.print_help()
-        self.print_selected_joint()
-        self.print_joint_values()
+        self.print_startup_banner()
         self.export_snapshot("startup")
 
         try:
@@ -1389,6 +1429,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     dashboard_server = None
+    dashboard_url = None
     hardware_bridge = None
     hardware_requested = args.arduino or args.dry_run_hardware
     if hardware_requested:
@@ -1413,7 +1454,7 @@ def main() -> None:
 
     if args.dashboard:
         try:
-            dashboard_server, _url = start_dashboard_server(
+            dashboard_server, dashboard_url = start_dashboard_server(
                 host=args.dashboard_host,
                 port=args.dashboard_port,
                 open_browser=args.open_dashboard,
@@ -1431,6 +1472,7 @@ def main() -> None:
             browser_view_width=args.browser_view_width,
             browser_view_height=args.browser_view_height,
             browser_view_fps=args.browser_view_fps,
+            dashboard_url=dashboard_url,
             hardware_bridge=hardware_bridge,
         ).run()
     finally:
