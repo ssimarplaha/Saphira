@@ -69,6 +69,58 @@
         background: linear-gradient(90deg, transparent, rgba(62, 207, 142, 0.56), rgba(88, 166, 255, 0.42), transparent);
       }
 
+      .arduino-connection {
+        position: absolute;
+        top: 18px;
+        right: 24px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        padding: 8px;
+        border: 1px solid rgba(152, 166, 179, 0.22);
+        border-radius: 8px;
+        background: rgba(18, 24, 29, 0.88);
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.24);
+      }
+
+      .arduino-status {
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+
+      .arduino-dot {
+        width: 10px;
+        height: 10px;
+        flex: 0 0 auto;
+        border-radius: 999px;
+        background: var(--danger);
+        box-shadow: 0 0 0 3px rgba(239, 107, 115, 0.12);
+      }
+
+      .arduino-dot.connected {
+        background: var(--accent);
+        box-shadow: 0 0 0 3px rgba(62, 207, 142, 0.12);
+      }
+
+      .arduino-label {
+        color: var(--muted);
+      }
+
+      .arduino-state {
+        color: var(--text);
+        font-weight: 650;
+      }
+
+      .arduino-toggle {
+        min-width: 82px;
+      }
+
       .brand-lockup {
         display: inline-flex;
         align-items: center;
@@ -1384,6 +1436,21 @@
       }
 
       @media (max-width: 1100px) {
+        .shell {
+          padding-top: 184px;
+        }
+
+        .brandbar {
+          flex-direction: column;
+          gap: 10px;
+          padding-bottom: 18px;
+        }
+
+        .arduino-connection {
+          position: static;
+          justify-content: center;
+        }
+
         .cobot-grid,
         .tcp-grid,
         .workspace-grid,
@@ -1399,7 +1466,7 @@
 
       @media (max-width: 700px) {
         .shell {
-          padding: 112px 16px 18px;
+          padding: 184px 16px 18px;
         }
 
         .mode-tabs {
@@ -1467,11 +1534,25 @@
 
       @media (max-width: 360px) {
         .shell {
-          padding-top: 170px;
+          padding-top: 260px;
         }
 
         .brand-lockup {
           flex-direction: column;
+        }
+
+        .arduino-connection {
+          align-items: stretch;
+          flex-direction: column;
+          width: min(240px, 78vw);
+        }
+
+        .arduino-status {
+          justify-content: center;
+        }
+
+        .arduino-toggle {
+          width: 100%;
         }
 
         .brand-logo {
@@ -1495,6 +1576,20 @@
             <div class="brand-subtitle">Saphira</div>
             <div class="brand-accent-line" aria-hidden="true"></div>
           </div>
+        </div>
+        <div class="arduino-connection" aria-label="Saphira connection">
+          <div class="arduino-status">
+            <span class="arduino-dot" id="arduinoStatusDot" aria-hidden="true"></span>
+            <span class="arduino-label">Saphira</span>
+            <span class="arduino-state" id="arduinoConnectionState">Not connected</span>
+          </div>
+          <button
+            class="command-button toggle arduino-toggle"
+            id="arduinoOutputToggle"
+            type="button"
+            aria-pressed="false"
+            onclick="toggleArduinoOutput()"
+          >Send Off</button>
         </div>
       </div>
 
@@ -2015,6 +2110,7 @@
         coBotPath: [],
         simViewBrowserEnabled: true,
         simViewPanelVisible: loadSimViewPanelVisible(),
+        arduinoOutputEnabled: false,
       };
       const COMMAND_THROTTLE_MS = 16;
       const TCP_COMMAND_MS = 50;
@@ -4465,6 +4561,84 @@
         statusEl.textContent = state.playbackLoop ? "Ready - Loop on" : "Ready";
       }
 
+      function renderArduinoStatus(current) {
+        const hardware = current && current.hardware ? current.hardware : null;
+        const connected = Boolean(hardware && hardware.connected);
+        const enabledJointCount = hardware ? Number(hardware.enabled_joint_count || 0) : 0;
+        const hasEnabledJoints = enabledJointCount > 0;
+        const outputEnabled = Boolean(connected && hardware.output_enabled);
+        const stateEl = document.getElementById("arduinoConnectionState");
+        const dotEl = document.getElementById("arduinoStatusDot");
+        const toggleEl = document.getElementById("arduinoOutputToggle");
+
+        state.arduinoOutputEnabled = outputEnabled;
+        if (stateEl) {
+          if (!connected) {
+            stateEl.textContent = "Not connected";
+          } else if (!hasEnabledJoints) {
+            stateEl.textContent = "Connected - no joints enabled";
+          } else {
+            stateEl.textContent = `Connected - ${enabledJointCount} joints`;
+          }
+        }
+        if (dotEl) dotEl.classList.toggle("connected", connected);
+        if (!toggleEl) return;
+
+        toggleEl.disabled = !connected || !hasEnabledJoints;
+        toggleEl.classList.toggle("active", outputEnabled);
+        toggleEl.setAttribute("aria-pressed", outputEnabled ? "true" : "false");
+        toggleEl.textContent = outputEnabled ? "Send On" : "Send Off";
+        if (!connected) {
+          toggleEl.title = "Saphira is not connected";
+        } else if (!hasEnabledJoints) {
+          toggleEl.title = "No calibrated joints are enabled";
+        } else {
+          toggleEl.title = "Toggle Saphira communication";
+        }
+      }
+
+      async function toggleArduinoOutput() {
+        const hardware = state.current && state.current.hardware ? state.current.hardware : null;
+        if (!hardware || !hardware.connected) {
+          renderArduinoStatus(state.current);
+          return;
+        }
+        if (Number(hardware.enabled_joint_count || 0) <= 0) {
+          renderArduinoStatus(state.current);
+          return;
+        }
+
+        const previousEnabled = Boolean(hardware.output_enabled);
+        const nextEnabled = !previousEnabled;
+        if (state.current && state.current.hardware) {
+          state.current.hardware.output_enabled = nextEnabled;
+        }
+        renderArduinoStatus({
+          hardware: {
+            ...hardware,
+            output_enabled: nextEnabled,
+          },
+        });
+
+        try {
+          const response = await sendCommand({
+            command: "set_arduino_output",
+            enabled: nextEnabled,
+          });
+          if (!response.ok) throw new Error("Arduino command failed.");
+        } catch (_error) {
+          if (state.current && state.current.hardware) {
+            state.current.hardware.output_enabled = previousEnabled;
+          }
+          renderArduinoStatus({
+            hardware: {
+              ...hardware,
+              output_enabled: previousEnabled,
+            },
+          });
+        }
+      }
+
       async function sendCommand(payload) {
         return fetch("/api/command", {
           method: "POST",
@@ -4833,12 +5007,14 @@
         renderCoBotSafety(null);
         renderCoBotPathStatus();
         renderSimViewTelemetry(null);
+        renderArduinoStatus(null);
       }
 
       function renderSummary(current) {
         const selected = current.selected_joint;
         document.getElementById("overviewNote").textContent = `${state.history.length} snapshots`;
         document.getElementById("detailNote").textContent = selected.name;
+        renderArduinoStatus(current);
         renderSimViewTelemetry(current);
         renderPlaybackStatus(current);
         renderTcpReadout(current);
@@ -5183,6 +5359,7 @@
       setTcpSide("left");
       setCoBotSide("left");
       renderCoBotPathStatus();
+      renderArduinoStatus(null);
       renderSavedPositions();
       updateSimViewPanelVisibility();
       renderSimViewTelemetry(null);
