@@ -269,6 +269,14 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 "created_at": time.time(),
             }
 
+        if command_type == "set_arduino_output":
+            return {
+                "command_id": payload.get("command_id") or str(time.time_ns()),
+                "command": "set_arduino_output",
+                "enabled": bool(payload.get("enabled", False)),
+                "created_at": time.time(),
+            }
+
         if command_type == "move_tcp":
             side = str(payload.get("side", "")).lower()
             if side not in ("left", "right"):

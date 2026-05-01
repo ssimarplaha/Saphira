@@ -72,8 +72,8 @@
     </default>
 
     <default class="R_LowerArm">
-      <joint range="-0.78540 2.2" type = "hinge" armature="0.395" frictionloss="2.0" damping="20.0"/>
-      <position ctrlrange="-0.78540 2.2" kp="265"/>
+      <joint range="-2.2 0.785" type = "hinge" armature="0.395" frictionloss="2.0" damping="20.0"/>
+      <position ctrlrange="-2.2 0.785" kp="265"/>
     </default>
 
     <default class="R_Wrist">

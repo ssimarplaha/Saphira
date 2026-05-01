@@ -23,6 +23,9 @@ def _lerp(value: float, input_a: float, input_b: float, output_a: float, output_
     return output_a + (alpha * (output_b - output_a))
 
 
+CALIBRATION_EPSILON = 1e-9
+
+
 @dataclass(frozen=True)
 class SerialSettings:
     baud: int = 115200
@@ -127,15 +130,24 @@ class JointPwmCalibration:
         clamped_value = _clamp(value_rad, self.input_min_rad, self.input_max_rad)
         low_pwm = self.pwm_max if self.invert else self.pwm_min
         high_pwm = self.pwm_min if self.invert else self.pwm_max
+        lower_span = self.input_center_rad - self.input_min_rad
+        upper_span = self.input_max_rad - self.input_center_rad
 
-        if clamped_value <= self.input_center_rad:
-            pwm = _lerp(
-                clamped_value,
-                self.input_min_rad,
-                self.input_center_rad,
-                low_pwm,
-                self.pwm_neutral,
-            )
+        if abs(clamped_value - self.input_center_rad) <= CALIBRATION_EPSILON:
+            pwm = self.pwm_neutral
+        elif clamped_value < self.input_center_rad:
+            if lower_span <= CALIBRATION_EPSILON:
+                pwm = self.pwm_neutral
+            else:
+                pwm = _lerp(
+                    clamped_value,
+                    self.input_min_rad,
+                    self.input_center_rad,
+                    low_pwm,
+                    self.pwm_neutral,
+                )
+        elif upper_span <= CALIBRATION_EPSILON:
+            pwm = self.pwm_neutral
         else:
             pwm = _lerp(
                 clamped_value,
@@ -242,6 +254,10 @@ class ArduinoPwmBridge:
     def enabled_joint_names(self) -> tuple[str, ...]:
         return tuple(joint.joint_name for joint in self.config.enabled_joints)
 
+    @property
+    def connected(self) -> bool:
+        return not self._closed and (self.dry_run or self._serial is not None)
+
     def summary(self) -> str:
         mode = "dry-run" if self.dry_run else f"serial:{self.port}"
         return (
@@ -252,6 +268,7 @@ class ArduinoPwmBridge:
     def status_snapshot(self) -> dict:
         return {
             "enabled": True,
+            "connected": self.connected,
             "dry_run": self.dry_run,
             "port": self.port,
             "rate_hz": self.rate_hz,
@@ -339,6 +356,9 @@ class ArduinoPwmBridge:
             if force or self._last_pwm_by_channel.get(command.channel) != command.pwm:
                 self._write_line(command.as_line("N"))
                 self._last_pwm_by_channel[command.channel] = command.pwm
+
+    def stop_output(self) -> None:
+        self._write_line("S")
 
     def _write_line(self, line: str) -> None:
         if self._closed:

@@ -209,6 +209,7 @@ class JointTeleop:
         self.last_browser_view_frame_time = 0.0
         self.dashboard_url = dashboard_url
         self.hardware_bridge = hardware_bridge
+        self.hardware_output_enabled = hardware_bridge is not None
 
         self.model = mujoco.MjModel.from_xml_path(str(model_path))
         self.data = mujoco.MjData(self.model)
@@ -366,8 +367,21 @@ class JointTeleop:
 
     def hardware_status_snapshot(self) -> dict:
         if self.hardware_bridge is None:
-            return {"enabled": False}
-        return self.hardware_bridge.status_snapshot()
+            return {
+                "enabled": False,
+                "connected": False,
+                "output_enabled": False,
+                "dry_run": False,
+                "port": None,
+                "enabled_joint_count": 0,
+                "enabled_joints": [],
+            }
+
+        snapshot = self.hardware_bridge.status_snapshot()
+        snapshot["output_enabled"] = bool(
+            self.hardware_output_enabled and snapshot.get("connected", False)
+        )
+        return snapshot
 
     def hardware_joint_targets(self) -> dict[str, float]:
         targets = {}
@@ -377,7 +391,7 @@ class JointTeleop:
         return targets
 
     def sync_hardware_controls(self, *, force: bool = False) -> None:
-        if self.hardware_bridge is None:
+        if self.hardware_bridge is None or not self.hardware_output_enabled:
             return
         try:
             self.hardware_bridge.send_joint_targets(
@@ -386,6 +400,7 @@ class JointTeleop:
             )
         except Exception as error:
             print(f"[arduino] output disabled after write error: {error}")
+            self.hardware_output_enabled = False
             try:
                 self.hardware_bridge.close()
             except Exception:
@@ -645,6 +660,8 @@ class JointTeleop:
             self.set_playback_speed(command)
         elif command_type == "set_playback_loop":
             self.set_playback_loop(command)
+        elif command_type == "set_arduino_output":
+            self.set_hardware_output(command)
         elif command_type == "move_tcp":
             self.apply_tcp_delta_command(command)
         elif command_type == "set_tcp_velocity":
@@ -956,6 +973,38 @@ class JointTeleop:
     def set_playback_loop(self, command: dict) -> None:
         self.playback_loop = bool(command.get("loop", False))
         self.export_snapshot("playback_loop_mode", append_history=False)
+
+    def set_hardware_output(self, command: dict) -> None:
+        enabled = bool(command.get("enabled", False))
+        if self.hardware_bridge is None:
+            self.hardware_output_enabled = False
+            self.export_snapshot("arduino_unavailable", append_history=False)
+            return
+
+        self.hardware_output_enabled = enabled
+        if enabled:
+            self.sync_hardware_controls(force=True)
+            if self.hardware_bridge is not None:
+                print("[arduino] dashboard output enabled")
+                self.export_snapshot("arduino_output_enabled", append_history=False)
+            else:
+                self.export_snapshot("arduino_unavailable", append_history=False)
+            return
+
+        try:
+            self.hardware_bridge.stop_output()
+        except Exception as error:
+            print(f"[arduino] output disabled after stop error: {error}")
+            try:
+                self.hardware_bridge.close()
+            except Exception:
+                pass
+            self.hardware_bridge = None
+            self.hardware_output_enabled = False
+        else:
+            print("[arduino] dashboard output disabled")
+
+        self.export_snapshot("arduino_output_disabled", append_history=False)
 
     def stop_playback(self, event: str = "playback_stop", export: bool = True) -> None:
         was_active = self.playback_active
