@@ -1,8 +1,9 @@
 # Athena Dashboard
 
 The Athena dashboard is the browser control surface for the MuJoCo robot. It is
-served by `src/dashboard_server.py`, rendered from `dashboard/index.html`, and
-communicates with the simulator through local JSON files under `data/`.
+served by `src/athena/dashboard/server.py`, rendered from packaged static assets
+in `src/athena/dashboard/static/`, and communicates with the simulator through
+local JSON files under `data/` by default.
 
 ## Screenshots
 
@@ -27,9 +28,9 @@ TCP values, saved positions, playback state, and teaching controls in one place.
 ```mermaid
 flowchart TD
     Student["Student"] --> UI["Dashboard UI"]
-    UI --> API["dashboard_server.py"]
+    UI --> API["athena.dashboard.server"]
     API --> Command["data/joint_teleop_command.json"]
-    Command --> Sim["joint_teleop.py"]
+    Command --> Sim["athena.simulation.joint_teleop"]
     Sim --> State["data/joint_teleop_state.json"]
     Sim --> History["data/joint_teleop_history.jsonl"]
     Sim --> Frame["data/mujoco_view.png"]
@@ -180,6 +181,10 @@ stops.
 | `/api/health` | `GET` | Simple server health check |
 | `/api/command` | `POST` | Writes a normalized dashboard command |
 
+The data directory can be changed with `ATHENA_DATA_DIR` or `--data-dir`.
+Both the simulator and dashboard must point at the same directory when they run
+as separate processes.
+
 ## Command Types
 
 | Command | Used by | Meaning |
@@ -191,6 +196,7 @@ stops.
 | `stop_playback` | Playback | Stop the active sequence |
 | `set_playback_speed` | Speed slider | Update playback speed |
 | `set_playback_loop` | Loop button | Enable or disable sequence looping |
+| `set_arduino_output` | Arduino toggle | Enable or disable an already configured hardware bridge |
 | `move_tcp` | Co-Bot drag | Move TCP by a small Cartesian delta |
 | `set_tcp_velocity` | Legacy TCP velocity path | Set TCP velocity directly |
 | `set_tcp_jog` | TCP joystick | Jog TCP with linear/angular velocity |
@@ -210,7 +216,7 @@ The simulator writes a state snapshot with:
 
 ```mermaid
 flowchart TD
-    Sim["joint_teleop.py"] --> Snapshot["build_snapshot"]
+    Sim["athena.simulation.joint_teleop"] --> Snapshot["build_snapshot"]
     Snapshot --> Joints["joints[]"]
     Snapshot --> TCP["tcp.left and tcp.right"]
     Snapshot --> Arms["arms.left and arms.right"]
@@ -229,8 +235,8 @@ positions.
 ```mermaid
 sequenceDiagram
     participant UI as Dashboard
-    participant API as dashboard_server.py
-    participant Sim as joint_teleop.py
+    participant API as athena.dashboard.server
+    participant Sim as athena.simulation.joint_teleop
 
     UI->>API: GET /api/state
     API-->>UI: latest state
@@ -256,6 +262,12 @@ Run only the dashboard server:
 ./bin/athena dashboard
 ```
 
+Run the dashboard against a custom command/telemetry directory:
+
+```bash
+./bin/athena dashboard --data-dir /tmp/athena-data
+```
+
 Open the dashboard at:
 
 ```text
@@ -266,10 +278,13 @@ http://127.0.0.1:8765
 
 | File | Role |
 | --- | --- |
-| `dashboard/index.html` | All dashboard HTML, CSS, and browser control logic |
-| `src/dashboard_server.py` | Local HTTP server and command normalizer |
-| `src/mujoco/joint_teleop.py` | Simulator loop, command polling, telemetry export |
-| `src/kinematics/tcp_kinematics.py` | TCP pose, Jacobian, FK, and IK helpers |
+| `frontend/src/` | Vite/TypeScript dashboard source |
+| `src/athena/dashboard/static/` | Packaged dashboard build output served by Python |
+| `dashboard/index.html` | Compatibility note; maintained dashboard source is in `frontend/` |
+| `src/athena/dashboard/server.py` | Local HTTP server |
+| `src/athena/dashboard/commands.py` | Dashboard command normalizer |
+| `src/athena/simulation/joint_teleop.py` | Simulator loop, command polling, telemetry export |
+| `src/athena/kinematics/tcp_kinematics.py` | TCP pose, Jacobian, FK, and IK helpers |
 | `data/joint_teleop_command.json` | Latest command from dashboard to simulator |
 | `data/joint_teleop_state.json` | Latest simulator snapshot |
 | `data/joint_teleop_history.jsonl` | Recent telemetry timeline |

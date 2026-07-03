@@ -1,0 +1,7 @@
+@import "./styles/tokens-base.css";
+@import "./styles/layout-controls-sim.css";
+@import "./styles/tcp.css";
+@import "./styles/cobot.css";
+@import "./styles/playback.css";
+@import "./styles/joints-charts.css";
+@import "./styles/responsive.css";

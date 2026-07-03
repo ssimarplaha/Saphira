@@ -1,1 +1,1 @@
-"""Hardware output helpers for Athena."""
+"""Compatibility package for legacy Athena hardware imports."""

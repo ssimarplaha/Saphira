@@ -74,10 +74,15 @@ athena-dashboard
 Run TCP kinematics from the command line:
 
 ```bash
-python3 src/kinematics/tcp_kinematics.py --side both
-python3 src/kinematics/tcp_kinematics.py --side left --qpos 0 -0.4 0.7 0 0.2 0
-python3 src/kinematics/tcp_kinematics.py --side left --target -0.06 -0.02 0.02
+python3 -m athena.kinematics.tcp_kinematics --side both
+python3 -m athena.kinematics.tcp_kinematics --side left --qpos 0 -0.4 0.7 0 0.2 0
+python3 -m athena.kinematics.tcp_kinematics --side left --target -0.06 -0.02 0.02
 ```
+
+By default, Athena writes command and telemetry files to the repository `data/`
+directory when running from a source checkout. Use `ATHENA_DATA_DIR` or
+`--data-dir` to point the simulator and dashboard at a different local data
+directory.
 
 ## Arduino PWM Bridge
 
@@ -104,7 +109,7 @@ Useful hardware files:
 | File | Purpose |
 | --- | --- |
 | `config/robot_hardware.json` | Joint-to-channel mapping and angle-to-PWM calibration. |
-| `src/hardware/arduino_pwm.py` | Python serial bridge used by `joint_teleop.py`. |
+| `src/athena/hardware/arduino_pwm.py` | Python serial bridge used by `joint_teleop.py`. |
 | `firmware/arduino/with_communication/with_communication.ino` | Arduino firmware for `P,channel,pwm`, `N,channel,pwm`, `H`, `S`, `OFF`, and `PING` commands. |
 
 The firmware validates channel and PWM ranges, accepts heartbeat commands, and
@@ -117,7 +122,9 @@ returns all channels to the neutral PWM if commands stop arriving.
 |-- config/
 |   `-- robot_hardware.json       # Real robot joint-to-PWM calibration
 |-- dashboard/
-|   `-- index.html                 # Browser UI for joint, TCP, Co-Bot, and playback controls
+|   `-- index.html                 # Legacy source UI kept for compatibility
+|-- frontend/
+|   `-- src/                       # Vite/TypeScript dashboard source
 |-- data/
 |   |-- logo.png                   # Dashboard logo
 |   |-- joint_teleop_state.json    # Latest simulation snapshot, generated at runtime
@@ -132,11 +139,21 @@ returns all channels to the neutral PWM if commands stop arriving.
 |-- firmware/
 |   `-- arduino/with_communication # Arduino serial-to-PWM sketch
 |-- src/
-|   |-- dashboard_server.py        # Local HTTP API and static file server
-|   |-- hardware/arduino_pwm.py    # Optional Arduino PWM bridge
-|   |-- mujoco/joint_teleop.py     # Main simulation, dashboard bridge, and control loop
-|   `-- kinematics/tcp_kinematics.py # FK, IK, Jacobian, orientation helpers
+|   |-- athena/
+|   |   |-- cli.py                 # Console script dispatcher
+|   |   |-- paths.py               # Source/package resource and data-dir resolution
+|   |   |-- dashboard/             # Local HTTP API, command normalization, static assets
+|   |   |-- simulation/            # Main simulation, dashboard bridge, and control loop
+|   |   |-- kinematics/            # FK, IK, Jacobian, orientation helpers
+|   |   |-- hardware/              # Optional Arduino PWM bridge
+|   |   `-- resources/             # Packaged model/config resources
+|   |-- dashboard_server.py        # Compatibility wrapper
+|   |-- hardware/                  # Compatibility wrappers
+|   |-- mujoco/                    # Compatibility wrapper
+|   `-- kinematics/                # Compatibility wrappers
 |-- requirements.txt
+|-- package.json
+|-- Makefile
 `-- pyproject.toml
 ```
 
@@ -169,9 +186,9 @@ MuJoCo forward, then writes telemetry back for the dashboard.
 sequenceDiagram
     participant User as Student
     participant UI as Dashboard
-    participant API as dashboard_server.py
+    participant API as athena.dashboard.server
     participant Files as data/*.json
-    participant Sim as joint_teleop.py
+    participant Sim as athena.simulation.joint_teleop
     participant MJ as MuJoCo
 
     User->>UI: Move slider, drag TCP, or press playback
@@ -608,10 +625,10 @@ inspect while learning.
 
 | File | Role |
 | --- | --- |
-| `src/mujoco/joint_teleop.py` | Main app, MuJoCo window, dashboard bridge, command handling, playback, TCP control |
-| `src/dashboard_server.py` | Serves the dashboard and exposes `/api/state`, `/api/history`, `/api/command`, `/api/health` |
-| `src/kinematics/tcp_kinematics.py` | Forward kinematics, inverse kinematics, Jacobians, orientation conversions |
-| `dashboard/index.html` | Browser interface for controlling and visualizing the robot |
+| `src/athena/simulation/joint_teleop.py` | Main app, MuJoCo window, dashboard bridge, command handling, playback, TCP control |
+| `src/athena/dashboard/server.py` | Serves the dashboard and exposes `/api/state`, `/api/history`, `/api/command`, `/api/health` |
+| `src/athena/kinematics/tcp_kinematics.py` | Forward kinematics, inverse kinematics, Jacobians, orientation conversions |
+| `frontend/src/` | Browser interface source for controlling and visualizing the robot |
 | `model/scene.xml` | Main MuJoCo scene wrapper |
 | `model/xerox.xml` | Robot body tree, joint definitions, TCP sites, cameras, mesh references |
 

@@ -60,7 +60,9 @@ athena sim
 |-- config/
 |   `-- robot_hardware.json       # Joint-to-PWM calibration for real hardware
 |-- dashboard/
-|   `-- index.html                # Browser dashboard
+|   `-- index.html                # Compatibility note; source lives in frontend/
+|-- frontend/
+|   `-- src/                      # Vite/TypeScript dashboard source
 |-- data/
 |   |-- logo.png
 |   |-- mujoco_view.png           # Latest browser-view simulation frame
@@ -79,12 +81,21 @@ athena sim
 |   |-- xerox.xml
 |   `-- joint_position_actuators.xml
 |-- src/
-|   |-- athena/cli.py
-|   |-- dashboard_server.py
-|   |-- hardware/arduino_pwm.py
-|   |-- kinematics/tcp_kinematics.py
-|   `-- mujoco/joint_teleop.py
+|   |-- athena/
+|   |   |-- cli.py
+|   |   |-- paths.py
+|   |   |-- dashboard/            # HTTP server, command normalization, static assets
+|   |   |-- simulation/           # MuJoCo teleop loop and dashboard bridge
+|   |   |-- kinematics/           # FK, IK, Jacobian, and orientation helpers
+|   |   |-- hardware/             # Arduino/PWM bridge
+|   |   `-- resources/            # Packaged model/config resources
+|   |-- dashboard_server.py       # Compatibility wrapper
+|   |-- hardware/                 # Compatibility wrappers
+|   |-- kinematics/               # Compatibility wrappers
+|   `-- mujoco/                   # Compatibility wrapper for old script path
 |-- pyproject.toml
+|-- package.json
+|-- Makefile
 `-- requirements.txt
 ```
 
@@ -111,12 +122,12 @@ flowchart TD
 
 | Feature | What it teaches | Main files |
 | --- | --- | --- |
-| Joint mode | Joint-space motion and actuator targets | `dashboard/index.html`, `src/mujoco/joint_teleop.py` |
-| TCP mode | World/tool frame jogging and Jacobian control | `src/kinematics/tcp_kinematics.py` |
-| Co-Bot mode | Direct hand-guided TCP dragging | `dashboard/index.html`, `src/mujoco/joint_teleop.py` |
+| Joint mode | Joint-space motion and actuator targets | `frontend/src/`, `src/athena/simulation/joint_teleop.py` |
+| TCP mode | World/tool frame jogging and Jacobian control | `src/athena/kinematics/tcp_kinematics.py` |
+| Co-Bot mode | Direct hand-guided TCP dragging | `frontend/src/`, `src/athena/simulation/joint_teleop.py` |
 | Playback | Saved poses, speed limits, and sequence replay | `data/*.json`, dashboard playback controls |
-| Telemetry | Feedback loop from simulator to UI | `src/dashboard_server.py` |
-| Hardware bridge | Simulation targets mirrored to PWM commands | `src/hardware/arduino_pwm.py`, `firmware/arduino/` |
+| Telemetry | Feedback loop from simulator to UI | `src/athena/dashboard/server.py` |
+| Hardware bridge | Simulation targets mirrored to PWM commands | `src/athena/hardware/arduino_pwm.py`, `firmware/arduino/` |
 
 ## Documentation
 
@@ -137,11 +148,18 @@ flowchart TD
 # Run dashboard only
 ./bin/athena dashboard
 
+# Use a custom telemetry/command directory
+ATHENA_DATA_DIR=/tmp/athena-data ./bin/athena dashboard
+./bin/athena sim --data-dir /tmp/athena-data
+
 # Inspect TCP kinematics
-python3 src/kinematics/tcp_kinematics.py --side both
+python3 -m athena.kinematics.tcp_kinematics --side both
 
 # Dry-run hardware commands before powering motors
 ./bin/athena sim --dry-run-hardware
+
+# Run the local quality gate when development dependencies are installed
+make check
 ```
 
 ## Educational Mental Model

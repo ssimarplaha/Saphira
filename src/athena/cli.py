@@ -1,53 +1,19 @@
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import sys
-from pathlib import Path
-from types import ModuleType
-
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-SRC_DIR = PROJECT_ROOT / "src"
-
-
-def _load_module(name: str, path: Path) -> ModuleType:
-    spec = importlib.util.spec_from_file_location(name, path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"Could not load {path}")
-
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def _run_module_main(module_name: str, path: Path, args: list[str]) -> None:
-    old_argv = sys.argv[:]
-    if str(SRC_DIR) not in sys.path:
-        sys.path.insert(0, str(SRC_DIR))
-
-    try:
-        sys.argv = [module_name, *args]
-        module = _load_module(module_name, path)
-        module.main()
-    finally:
-        sys.argv = old_argv
 
 
 def run_sim(args: list[str]) -> None:
-    _run_module_main(
-        "athena_joint_teleop",
-        SRC_DIR / "mujoco" / "joint_teleop.py",
-        args,
-    )
+    from athena.simulation.joint_teleop import main as simulation_main
+
+    simulation_main(args)
 
 
 def run_dashboard(args: list[str]) -> None:
-    _run_module_main(
-        "athena_dashboard_server",
-        SRC_DIR / "dashboard_server.py",
-        args,
-    )
+    from athena.dashboard.server import main as dashboard_main_impl
+
+    dashboard_main_impl(args)
 
 
 def sim_main() -> None:
