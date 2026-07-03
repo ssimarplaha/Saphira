@@ -1,0 +1,128 @@
+      @media (max-width: 1100px) {
+        .shell {
+          padding-top: 184px;
+        }
+
+        .brandbar {
+          flex-direction: column;
+          gap: 10px;
+          padding-bottom: 18px;
+        }
+
+        .arduino-connection {
+          position: static;
+          justify-content: center;
+        }
+
+        .cobot-grid,
+        .tcp-grid,
+        .workspace-grid,
+        .grid-2,
+        .grid-2.equal {
+          grid-template-columns: 1fr;
+        }
+
+        .sim-view-panel {
+          position: static;
+        }
+      }
+
+      @media (max-width: 700px) {
+        .shell {
+          padding: 184px 16px 18px;
+        }
+
+        .mode-tabs {
+          flex-wrap: wrap;
+        }
+
+        .cobot-stage {
+          min-height: 360px;
+        }
+
+        .cobot-svg {
+          height: 360px;
+        }
+
+        .sequence-controls,
+        .cobot-record-actions,
+        .cobot-safety-readout,
+        .cobot-teach-grid,
+        .sim-view-meta,
+        .tcp-pad-wrap,
+        .tcp-readout,
+        .range-row {
+          grid-template-columns: 1fr;
+        }
+
+        .sequence-actions,
+        .position-actions {
+          justify-content: stretch;
+        }
+
+        .sequence-actions .command-button,
+        .position-actions .command-button {
+          flex: 1;
+        }
+
+        .position-row {
+          grid-template-columns: 1fr;
+        }
+
+        .brand-logo {
+          width: min(210px, 54vw);
+          height: 62px;
+          padding: 4px 5px;
+        }
+
+        .brand-lockup {
+          width: 100%;
+          gap: 12px;
+          padding: 8px;
+        }
+
+        .brand-subtitle {
+          font-size: 28px;
+        }
+
+        .brand-product {
+          min-height: 62px;
+          padding: 10px 14px;
+        }
+
+        .brand-accent-line {
+          width: 112px;
+        }
+      }
+
+      @media (max-width: 360px) {
+        .shell {
+          padding-top: 260px;
+        }
+
+        .brand-lockup {
+          flex-direction: column;
+        }
+
+        .arduino-connection {
+          align-items: stretch;
+          flex-direction: column;
+          width: min(240px, 78vw);
+        }
+
+        .arduino-status {
+          justify-content: center;
+        }
+
+        .arduino-toggle {
+          width: 100%;
+        }
+
+        .brand-logo {
+          width: min(240px, 78vw);
+        }
+
+        .brand-product {
+          align-items: center;
+        }
+      }

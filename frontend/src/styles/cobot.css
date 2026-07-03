@@ -1,0 +1,508 @@
+      .cobot-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(300px, 0.6fr);
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+
+      .cobot-stage {
+        position: relative;
+        min-height: 460px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background:
+          linear-gradient(90deg, rgba(152, 166, 179, 0.08) 1px, transparent 1px),
+          linear-gradient(0deg, rgba(152, 166, 179, 0.08) 1px, transparent 1px),
+          var(--panel-2);
+        background-size: 40px 40px;
+        overflow: hidden;
+      }
+
+      .cobot-svg {
+        display: block;
+        width: 100%;
+        height: 460px;
+        touch-action: none;
+      }
+
+      .cobot-axis {
+        stroke: rgba(152, 166, 179, 0.28);
+        stroke-width: 1;
+      }
+
+      .cobot-axis-label {
+        fill: var(--muted);
+        font-size: 12px;
+        font-weight: 650;
+        letter-spacing: 0;
+      }
+
+      .cobot-workspace-zone {
+        fill: rgba(62, 207, 142, 0.035);
+        opacity: 0;
+        pointer-events: none;
+        stroke: rgba(62, 207, 142, 0.38);
+        stroke-dasharray: 12 10;
+        stroke-width: 2;
+        transition: opacity 140ms ease;
+      }
+
+      .cobot-workspace-zone.warning {
+        fill: rgba(244, 183, 94, 0.035);
+        stroke: rgba(244, 183, 94, 0.48);
+      }
+
+      .cobot-workspace-zone.visible {
+        opacity: 1;
+      }
+
+      .cobot-recorded-path {
+        fill: none;
+        opacity: 0;
+        pointer-events: none;
+        stroke: rgba(244, 183, 94, 0.74);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 3;
+        transition: opacity 140ms ease;
+      }
+
+      .cobot-recorded-path.visible {
+        opacity: 1;
+      }
+
+      .cobot-arm-shadow {
+        fill: none;
+        opacity: 0.28;
+        pointer-events: none;
+        stroke: rgba(0, 0, 0, 0.5);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 14;
+      }
+
+      .cobot-arm-line {
+        fill: none;
+        stroke: var(--accent-2);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 12;
+      }
+
+      .cobot-arm-halo {
+        fill: none;
+        stroke: rgba(88, 166, 255, 0.16);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 24;
+      }
+
+      .cobot-ghost-line {
+        fill: none;
+        opacity: 0;
+        pointer-events: none;
+        stroke: rgba(62, 207, 142, 0.7);
+        stroke-dasharray: 8 8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 6;
+        transition: opacity 120ms ease, stroke 120ms ease;
+      }
+
+      .cobot-ghost-line.visible {
+        opacity: 1;
+      }
+
+      .cobot-ghost-line.unreachable {
+        stroke: rgba(248, 113, 113, 0.85);
+      }
+
+      .cobot-drag-vector {
+        opacity: 0;
+        pointer-events: none;
+        stroke: rgba(244, 183, 94, 0.78);
+        stroke-dasharray: 4 6;
+        stroke-linecap: round;
+        stroke-width: 2;
+        transition: opacity 120ms ease, stroke 120ms ease;
+      }
+
+      .cobot-drag-vector.visible {
+        opacity: 1;
+      }
+
+      .cobot-drag-vector.unreachable {
+        stroke: rgba(248, 113, 113, 0.85);
+      }
+
+      .cobot-ghost-tcp {
+        opacity: 0;
+        pointer-events: none;
+        fill: rgba(62, 207, 142, 0.18);
+        stroke: rgba(62, 207, 142, 0.95);
+        stroke-width: 2;
+        transition: opacity 120ms ease, fill 120ms ease, stroke 120ms ease;
+      }
+
+      .cobot-ghost-tcp.visible {
+        opacity: 1;
+      }
+
+      .cobot-ghost-tcp.unreachable {
+        fill: rgba(248, 113, 113, 0.18);
+        stroke: rgba(248, 113, 113, 0.95);
+      }
+
+      .cobot-ghost-joint {
+        fill: rgba(13, 17, 23, 0.85);
+        opacity: 0;
+        pointer-events: none;
+        stroke: rgba(62, 207, 142, 0.85);
+        stroke-width: 2;
+        transition: opacity 120ms ease, stroke 120ms ease;
+      }
+
+      .cobot-ghost-joint.visible {
+        opacity: 1;
+      }
+
+      .cobot-ghost-joint.unreachable {
+        stroke: rgba(248, 113, 113, 0.85);
+      }
+
+      .cobot-trail-dot {
+        pointer-events: none;
+        fill: var(--accent);
+      }
+
+      .cobot-node-marker {
+        fill: var(--panel);
+        stroke: rgba(231, 237, 242, 0.74);
+        stroke-width: 2;
+      }
+
+      .cobot-joint-handle {
+        cursor: grab;
+        fill: rgba(88, 166, 255, 0.18);
+        stroke: var(--accent-2);
+      }
+
+      .cobot-joint-handle.dragging {
+        cursor: grabbing;
+        fill: rgba(88, 166, 255, 0.34);
+      }
+
+      .cobot-node-label {
+        fill: var(--muted);
+        font-size: 12px;
+        font-weight: 650;
+        text-anchor: middle;
+      }
+
+      .cobot-tcp-handle {
+        cursor: grab;
+        fill: rgba(62, 207, 142, 0.26);
+        stroke: var(--accent);
+        stroke-width: 3;
+      }
+
+      .cobot-tcp-handle.dragging {
+        cursor: grabbing;
+        fill: rgba(62, 207, 142, 0.42);
+      }
+
+      .cobot-controls {
+        display: grid;
+        gap: 14px;
+      }
+
+      .cobot-safety-panel {
+        display: grid;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid rgba(244, 183, 94, 0.34);
+        border-radius: 8px;
+        background: rgba(244, 183, 94, 0.06);
+      }
+
+      .cobot-safety-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .cobot-status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 34px;
+        padding: 7px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel-2);
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 650;
+      }
+
+      .cobot-status-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 999px;
+        background: var(--muted);
+        box-shadow: 0 0 0 3px rgba(152, 166, 179, 0.1);
+      }
+
+      .cobot-status-pill.live .cobot-status-dot,
+      .cobot-status-pill.ready .cobot-status-dot {
+        background: var(--accent);
+        box-shadow: 0 0 0 3px rgba(62, 207, 142, 0.12);
+      }
+
+      .cobot-status-pill.moving .cobot-status-dot,
+      .cobot-status-pill.busy .cobot-status-dot {
+        background: var(--accent-2);
+        box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.14);
+      }
+
+      .cobot-status-pill.warning .cobot-status-dot {
+        background: var(--warn);
+        box-shadow: 0 0 0 3px rgba(244, 183, 94, 0.14);
+      }
+
+      .cobot-status-pill.danger .cobot-status-dot {
+        background: var(--danger);
+        box-shadow: 0 0 0 3px rgba(239, 107, 115, 0.14);
+      }
+
+      .cobot-safety-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+
+      .cobot-safety-readout {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .cobot-safety-stat {
+        min-width: 0;
+        padding: 9px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(18, 24, 29, 0.72);
+      }
+
+      .cobot-safety-label {
+        color: var(--muted);
+        font-size: 11px;
+        text-transform: uppercase;
+      }
+
+      .cobot-safety-value {
+        margin-top: 5px;
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .gripper-control {
+        display: grid;
+        gap: 8px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel-2);
+        transition: border-color 140ms ease, box-shadow 140ms ease;
+      }
+
+      .gripper-control.is-moving {
+        border-color: rgba(62, 207, 142, 0.52);
+        box-shadow: 0 0 0 3px rgba(62, 207, 142, 0.08);
+      }
+
+      .gripper-control.is-closed {
+        border-color: rgba(244, 183, 94, 0.44);
+      }
+
+      .gripper-control-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 13px;
+      }
+
+      .gripper-control-label {
+        color: var(--text);
+        font-weight: 650;
+      }
+
+      .gripper-control-value {
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+
+      .gripper-slider {
+        width: 100%;
+        accent-color: var(--accent);
+      }
+
+      .gripper-meter {
+        height: 8px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(11, 15, 18, 0.46);
+      }
+
+      .gripper-meter-fill {
+        display: block;
+        width: 0%;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, var(--accent), var(--warn));
+        transition: width 120ms ease;
+      }
+
+      .cobot-readout {
+        display: grid;
+        gap: 10px;
+      }
+
+      .cobot-teach-panel {
+        display: grid;
+        gap: 12px;
+        padding-top: 2px;
+      }
+
+      .cobot-teach-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .cobot-teach-title {
+        color: var(--text);
+        font-weight: 650;
+      }
+
+      .cobot-teach-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .cobot-teach-stat {
+        min-width: 0;
+        padding: 9px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(18, 24, 29, 0.72);
+      }
+
+      .cobot-joint-list {
+        display: grid;
+        gap: 7px;
+      }
+
+      .cobot-joint-row {
+        display: grid;
+        grid-template-columns: minmax(78px, 1fr) 74px minmax(80px, 0.9fr);
+        gap: 9px;
+        align-items: center;
+        padding: 8px 9px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(18, 24, 29, 0.56);
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .cobot-joint-row.active {
+        border-color: rgba(88, 166, 255, 0.58);
+        background: rgba(88, 166, 255, 0.1);
+        color: var(--text);
+      }
+
+      .cobot-joint-row.limit {
+        border-color: rgba(244, 183, 94, 0.5);
+        background: rgba(244, 183, 94, 0.08);
+      }
+
+      .cobot-joint-name {
+        min-width: 0;
+        overflow: hidden;
+        color: var(--text);
+        font-weight: 650;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .cobot-joint-value {
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+
+      .cobot-limit-meter {
+        height: 6px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(11, 15, 18, 0.5);
+      }
+
+      .cobot-limit-fill {
+        display: block;
+        width: 50%;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--accent-2);
+      }
+
+      .cobot-joint-row.limit .cobot-limit-fill {
+        background: var(--warn);
+      }
+
+      .cobot-record-panel {
+        display: grid;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(18, 24, 29, 0.58);
+      }
+
+      .cobot-record-panel.recording {
+        border-color: rgba(239, 107, 115, 0.52);
+        box-shadow: 0 0 0 3px rgba(239, 107, 115, 0.08);
+      }
+
+      .cobot-record-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .cobot-record-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+

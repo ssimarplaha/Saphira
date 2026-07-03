@@ -13,11 +13,11 @@ script is run with `--arduino` or `--dry-run-hardware`.
 | File | Purpose |
 | --- | --- |
 | `firmware/arduino/with_communication/with_communication.ino` | Arduino sketch to upload to the Arduino. |
-| `src/hardware/arduino_pwm.py` | Python bridge that converts MuJoCo joint values to PWM commands. |
+| `src/athena/hardware/arduino_pwm.py` | Python bridge that converts MuJoCo joint values to PWM commands. |
 | `config/robot_hardware.json` | Calibration file for joint names, Arduino channels, PWM values, and safety limits. |
-| `src/hardware/__init__.py` | Marks the hardware bridge as an importable Python package. |
+| `src/athena/hardware/__init__.py` | Marks the hardware bridge as an importable Python package. |
 | `requirements.txt` | Adds `pyserial==3.5` for USB serial communication. |
-| `src/mujoco/joint_teleop.py` | Adds optional Arduino output while the simulation runs. |
+| `src/athena/simulation/joint_teleop.py` | Adds optional Arduino output while the simulation runs. |
 
 ## Phase 1: Hardware Config
 
@@ -81,20 +81,21 @@ Fields:
 | `pwm_max` | PWM value for the maximum joint angle. |
 | `invert` | Set to `true` if the real motor moves opposite the simulation. |
 
-All joints are currently disabled by default:
+Keep untested joints disabled:
 
 ```json
 "enabled": false
 ```
 
-Enable only one calibrated joint at a time while testing.
+Enable only calibrated joints. When bringing up new hardware, enable one new
+joint at a time and verify dry-run output before powering motors.
 
 ## Phase 2: Python Arduino Bridge
 
 The bridge lives in:
 
 ```text
-src/hardware/arduino_pwm.py
+src/athena/hardware/arduino_pwm.py
 ```
 
 It adds:
@@ -142,7 +143,7 @@ N,0,375
 The main simulation script now supports optional hardware output:
 
 ```text
-src/mujoco/joint_teleop.py
+src/athena/simulation/joint_teleop.py
 ```
 
 Added command-line flags:
@@ -160,13 +161,13 @@ Added command-line flags:
 Dry-run command:
 
 ```bash
-python3 src/mujoco/joint_teleop.py --dry-run-hardware
+./bin/athena sim --dry-run-hardware
 ```
 
 Real Arduino command:
 
 ```bash
-python3 src/mujoco/joint_teleop.py --arduino --arduino-port /dev/cu.usbmodem1101
+./bin/athena sim --arduino --arduino-port /dev/cu.usbmodem1101
 ```
 
 The real hardware follows `control_qpos`, which is the same smoothed target used
@@ -255,7 +256,7 @@ ERR,TIMEOUT
 Python-side safety:
 
 - Hardware output is disabled unless `--arduino` or `--dry-run-hardware` is used.
-- All joints start as `enabled: false` in the config.
+- Untested joints should stay `enabled: false` in the config.
 - Duplicate enabled channels are rejected.
 - PWM values are clamped to configured limits.
 - Serial output is rate-limited.
@@ -284,7 +285,7 @@ pip install -r requirements.txt
 ```
 
 4. Edit `config/robot_hardware.json`.
-5. Enable only one calibrated joint:
+5. Enable only one new calibrated joint at a time:
 
 ```json
 "enabled": true
@@ -293,13 +294,13 @@ pip install -r requirements.txt
 6. Dry-run from Python:
 
 ```bash
-python3 src/mujoco/joint_teleop.py --dry-run-hardware
+./bin/athena sim --dry-run-hardware
 ```
 
 7. Connect Arduino over USB and test with motor power still disconnected:
 
 ```bash
-python3 src/mujoco/joint_teleop.py --arduino --arduino-port /dev/cu.usbmodem1101 --arduino-ack
+./bin/athena sim --arduino --arduino-port /dev/cu.usbmodem1101 --arduino-ack
 ```
 
 8. Power the motor controller and test small movements.

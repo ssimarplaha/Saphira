@@ -2,7 +2,9 @@
 
 This document explains how Athena moves from joint angles to tool positions, and
 from dashboard tool commands back to joint targets. The implementation lives in
-`src/kinematics/tcp_kinematics.py` and is used by `src/mujoco/joint_teleop.py`.
+`src/athena/kinematics/tcp_kinematics.py` and is used by
+`src/athena/simulation/joint_teleop.py`. The old
+`src/kinematics/tcp_kinematics.py` path remains as a compatibility wrapper.
 
 ## Robot Chain
 
@@ -313,23 +315,23 @@ flowchart TD
 Inspect both TCP poses:
 
 ```bash
-python3 src/kinematics/tcp_kinematics.py --side both
+python3 -m athena.kinematics.tcp_kinematics --side both
 ```
 
 Run forward kinematics with custom left-arm joint values:
 
 ```bash
-python3 src/kinematics/tcp_kinematics.py --side left --qpos 0 -0.4 0.7 0 0.2 0
+python3 -m athena.kinematics.tcp_kinematics --side left --qpos 0 -0.4 0.7 0 0.2 0
 ```
 
 Solve a left TCP target:
 
 ```bash
-python3 src/kinematics/tcp_kinematics.py --side left --target -0.06 -0.02 0.02
+python3 -m athena.kinematics.tcp_kinematics --side left --target -0.06 -0.02 0.02
 ```
 
 Use degrees for easier teaching input:
 
 ```bash
-python3 src/kinematics/tcp_kinematics.py --side left --degrees --qpos 0 -20 35 0 10 0
+python3 -m athena.kinematics.tcp_kinematics --side left --degrees --qpos 0 -20 35 0 10 0
 ```

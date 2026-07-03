@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Openaxis Dashboard</title>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="brandbar" aria-label="Openaxis Saphira">
+        <div class="brand-lockup">
+          <div class="brand-logo">
+            <img src="../data/logo.png" alt="Openaxis">
+          </div>
+          <div class="brand-product">
+            <div class="brand-subtitle">Saphira</div>
+            <div class="brand-accent-line" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="arduino-connection" aria-label="Saphira connection">
+          <div class="arduino-status">
+            <span class="arduino-dot" id="arduinoStatusDot" aria-hidden="true"></span>
+            <span class="arduino-label">Saphira</span>
+            <span class="arduino-state" id="arduinoConnectionState">Not connected</span>
+          </div>
+          <button
+            class="command-button toggle arduino-toggle"
+            id="arduinoOutputToggle"
+            type="button"
+            aria-pressed="false"
+            data-action="arduino-toggle"
+          >Send Off</button>
+        </div>
+      </div>
+
+      <div class="panel sequence-panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Saved Positions</div>
+            <div class="panel-note" id="sequenceStatus">0 positions</div>
+          </div>
+          <div class="sequence-actions">
+            <button class="command-button primary" type="button" data-action="save-position">Save Position</button>
+            <button class="command-button" type="button" data-action="export-program">Export Program</button>
+            <button class="command-button" type="button" data-action="import-program">Import Program</button>
+            <button class="command-button primary" type="button" data-action="play-saved">Play</button>
+            <button class="command-button" type="button" data-action="stop-playback">Stop</button>
+            <button
+              class="command-button toggle"
+              id="loopPlaybackButton"
+              type="button"
+              aria-pressed="false"
+              data-action="toggle-loop"
+            >Loop</button>
+            <button class="command-button danger" type="button" data-action="clear-saved">Clear</button>
+            <input
+              id="robotProgramImport"
+              type="file"
+              accept="application/json,.json"
+              hidden
+            >
+          </div>
+        </div>
+        <div class="sequence-controls">
+          <label class="speed-control">
+            <span>Speed</span>
+            <input
+              class="speed-slider"
+              id="playbackSpeed"
+              type="range"
+              min="0.1"
+              max="4"
+              step="0.1"
+              value="1"
+            >
+            <span class="speed-value" id="playbackSpeedValue">1.0 rad/s</span>
+          </label>
+          <div class="playback-status" id="playbackStatus">Ready</div>
+        </div>
+        <div class="position-list" id="savedPositionsList"></div>
+      </div>
+
+      <div class="workspace-grid">
+        <div class="control-stack">
+      <div class="mode-content" id="tcpModePanel" hidden>
+        <div class="tcp-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">TCP Joystick</div>
+                <div class="panel-note" id="tcpControlNote">Left arm TCP</div>
+              </div>
+              <div class="side-tabs" role="tablist" aria-label="TCP arm">
+                <button class="side-tab active" id="tcpLeftButton" type="button" data-action="tcp-side" data-side="left">Left</button>
+                <button class="side-tab" id="tcpRightButton" type="button" data-action="tcp-side" data-side="right">Right</button>
+              </div>
+            </div>
+            <div class="tcp-controls">
+              <label class="tcp-speed-control">
+                <span>Speed</span>
+                <input
+                  id="tcpStep"
+                  type="range"
+                  min="0.005"
+                  max="0.08"
+                  step="0.005"
+                  value="0.025"
+                >
+                <span class="speed-value" id="tcpStepValue">25 mm/s</span>
+              </label>
+              <div class="tcp-frame-control">
+                <span>Motion</span>
+                <div class="side-tabs" role="tablist" aria-label="TCP motion">
+                  <button class="side-tab active" id="tcpLinearModeButton" type="button" data-action="tcp-mode" data-mode="linear">Linear</button>
+                  <button class="side-tab" id="tcpReorientModeButton" type="button" data-action="tcp-mode" data-mode="reorient">Reorient</button>
+                </div>
+              </div>
+              <div class="tcp-frame-control">
+                <span>Frame</span>
+                <div class="side-tabs" role="tablist" aria-label="TCP frame">
+                  <button class="side-tab active" id="tcpWorldFrameButton" type="button" data-action="tcp-frame" data-frame="world">World</button>
+                  <button class="side-tab" id="tcpToolFrameButton" type="button" data-action="tcp-frame" data-frame="tool">Tool</button>
+                </div>
+              </div>
+              <div class="tcp-frame-control">
+                <span>Lock</span>
+                <div class="side-tabs" role="tablist" aria-label="TCP axis lock">
+                  <button class="side-tab axis-lock-button" id="tcpLockXButton" type="button" data-action="tcp-axis-lock" data-axis="x">X</button>
+                  <button class="side-tab axis-lock-button" id="tcpLockYButton" type="button" data-action="tcp-axis-lock" data-axis="y">Y</button>
+                  <button class="side-tab axis-lock-button" id="tcpLockZButton" type="button" data-action="tcp-axis-lock" data-axis="z">Z</button>
+                </div>
+              </div>
+              <div class="tcp-frame-control">
+                <span>Gripper</span>
+                <div class="tcp-gripper-actions">
+                  <button class="command-button" id="tcpGripperOpenButton" type="button" data-action="tcp-gripper" data-gripper="open">Gripper Open</button>
+                  <button class="command-button" id="tcpGripperCloseButton" type="button" data-action="tcp-gripper" data-gripper="close">Gripper Close</button>
+                </div>
+              </div>
+              <div class="tcp-vector" id="tcpGripperStatus">Gripper waiting</div>
+              <div class="tcp-pad-wrap">
+                <div
+                  class="tcp-joystick"
+                  id="tcpJoystick"
+                >
+                  <div class="tcp-knob" id="tcpKnob"></div>
+                </div>
+                <div class="tcp-z-controls">
+                  <button
+                    class="command-button tcp-z-button"
+                    type="button"
+                    data-action="tcp-z"
+                    data-direction="1"
+                  >Z+</button>
+                  <button
+                    class="command-button tcp-z-button"
+                    type="button"
+                    data-action="tcp-z"
+                    data-direction="-1"
+                  >Z-</button>
+                </div>
+              </div>
+              <div class="tcp-vector" id="tcpVector">X 0.000 m/s, Y 0.000 m/s, Z 0.000 m/s</div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">TCP Position</div>
+              <div class="panel-note" id="tcpSiteName">left/tcp</div>
+            </div>
+            <div class="tcp-readout">
+              <div class="tcp-stat">
+                <div class="tcp-stat-label">X</div>
+                <div class="tcp-stat-value" id="tcpX">-</div>
+              </div>
+              <div class="tcp-stat">
+                <div class="tcp-stat-label">Y</div>
+                <div class="tcp-stat-value" id="tcpY">-</div>
+              </div>
+              <div class="tcp-stat">
+                <div class="tcp-stat-label">Z</div>
+                <div class="tcp-stat-value" id="tcpZ">-</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mode-content" id="coBotModePanel" hidden>
+        <div class="cobot-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Co-Bot Arm</div>
+                <div class="panel-note" id="coBotControlNote">Left arm TCP</div>
+              </div>
+              <div class="side-tabs" role="tablist" aria-label="Co-Bot arm">
+                <button class="side-tab active" id="coBotLeftButton" type="button" data-action="cobot-side" data-side="left">Left</button>
+                <button class="side-tab" id="coBotRightButton" type="button" data-action="cobot-side" data-side="right">Right</button>
+              </div>
+            </div>
+            <div class="cobot-stage" id="coBotStage">
+              <svg
+                class="cobot-svg"
+                id="coBotSvg"
+                viewBox="0 0 720 460"
+                role="img"
+                aria-label="Co-Bot arm"
+              >
+                <line class="cobot-axis" x1="360" y1="28" x2="360" y2="432"></line>
+                <line class="cobot-axis" x1="28" y1="230" x2="692" y2="230"></line>
+                <ellipse class="cobot-workspace-zone warning" id="coBotWorkspaceMax" cx="360" cy="132" rx="0" ry="0"></ellipse>
+                <ellipse class="cobot-workspace-zone" id="coBotWorkspaceComfort" cx="360" cy="132" rx="0" ry="0"></ellipse>
+                <text class="cobot-axis-label" id="coBotVerticalAxisLabel" x="374" y="44">Z</text>
+                <text class="cobot-axis-label" id="coBotHorizontalAxisLabel" x="672" y="218">X</text>
+                <polyline class="cobot-recorded-path" id="coBotRecordedPath" points=""></polyline>
+                <g id="coBotTrail"></g>
+                <line class="cobot-drag-vector" id="coBotDragVector" x1="0" y1="0" x2="0" y2="0"></line>
+                <polyline class="cobot-ghost-line" id="coBotGhostLine" points=""></polyline>
+                <circle class="cobot-ghost-joint" id="coBotGhostElbow" cx="0" cy="0" r="6"></circle>
+                <circle class="cobot-ghost-tcp" id="coBotGhostTcp" cx="0" cy="0" r="14"></circle>
+                <polyline class="cobot-arm-shadow" id="coBotArmShadow" points=""></polyline>
+                <polyline class="cobot-arm-halo" id="coBotArmHalo" points=""></polyline>
+                <polyline class="cobot-arm-line" id="coBotArmLine" points=""></polyline>
+                <g id="coBotNodes"></g>
+              </svg>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">Co-Bot Control</div>
+              <div class="panel-note" id="coBotStatus">Waiting</div>
+            </div>
+            <div class="cobot-controls">
+              <div class="cobot-safety-panel" aria-label="Co-Bot safety status">
+                <div class="cobot-safety-row">
+                  <div class="cobot-status-pill warning" id="coBotSafetyState">
+                    <span class="cobot-status-dot"></span>
+                    <span id="coBotSafetyText">Waiting</span>
+                  </div>
+                  <div class="cobot-safety-actions">
+                    <button class="command-button danger" id="coBotStopButton" type="button" data-action="cobot-stop">Stop Motion</button>
+                    <button class="command-button" type="button" data-action="cobot-reset">Reset Pose</button>
+                  </div>
+                </div>
+                <div class="cobot-safety-readout">
+                  <div class="cobot-safety-stat">
+                    <div class="cobot-safety-label">Command</div>
+                    <div class="cobot-safety-value" id="coBotCommandState">Idle</div>
+                  </div>
+                  <div class="cobot-safety-stat">
+                    <div class="cobot-safety-label">Reach</div>
+                    <div class="cobot-safety-value" id="coBotReachState">-</div>
+                  </div>
+                  <div class="cobot-safety-stat">
+                    <div class="cobot-safety-label">Limit</div>
+                    <div class="cobot-safety-value" id="coBotLimitState">-</div>
+                  </div>
+                </div>
+              </div>
+              <div class="tcp-frame-control">
+                <span>Plane</span>
+                <div class="side-tabs" role="tablist" aria-label="Co-Bot plane">
+                  <button class="side-tab" id="coBotPlaneXYButton" type="button" data-action="cobot-plane" data-plane="xy">XY</button>
+                  <button class="side-tab active" id="coBotPlaneXZButton" type="button" data-action="cobot-plane" data-plane="xz">XZ</button>
+                  <button class="side-tab" id="coBotPlaneYZButton" type="button" data-action="cobot-plane" data-plane="yz">YZ</button>
+                </div>
+              </div>
+              <div class="tcp-frame-control">
+                <span>Control</span>
+                <button
+                  class="command-button toggle"
+                  id="coBotJointButton"
+                  type="button"
+                  aria-pressed="false"
+                  data-action="cobot-joint"
+                >Joint</button>
+              </div>
+              <div class="tcp-frame-control">
+                <span>Ghost</span>
+                <button
+                  class="command-button toggle active"
+                  id="coBotGhostButton"
+                  type="button"
+                  aria-pressed="true"
+                  data-action="cobot-ghost"
+                >On</button>
+              </div>
+              <label class="tcp-speed-control">
+                <span>Gain</span>
+                <input
+                  id="coBotGain"
+                  type="range"
+                  min="0.25"
+                  max="5"
+                  step="0.25"
+                  value="1"
+                >
+                <span class="speed-value" id="coBotGainValue">1.00x</span>
+              </label>
+              <div class="gripper-control">
+                <div class="gripper-control-header">
+                  <span class="gripper-control-label">Gripper</span>
+                  <span class="gripper-control-value" id="coBotGripperValue">-</span>
+                </div>
+                <input
+                  class="gripper-slider"
+                  id="coBotGripperSlider"
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.001"
+                  value="0"
+                  disabled
+                >
+                <div class="gripper-meter" aria-hidden="true">
+                  <span class="gripper-meter-fill" id="coBotGripperMeter"></span>
+                </div>
+                <div class="tcp-vector" id="coBotGripperName">Waiting for hand joint</div>
+              </div>
+              <div class="cobot-readout">
+                <div class="tcp-readout">
+                  <div class="tcp-stat">
+                    <div class="tcp-stat-label">X</div>
+                    <div class="tcp-stat-value" id="coBotX">-</div>
+                  </div>
+                  <div class="tcp-stat">
+                    <div class="tcp-stat-label">Y</div>
+                    <div class="tcp-stat-value" id="coBotY">-</div>
+                  </div>
+                  <div class="tcp-stat">
+                    <div class="tcp-stat-label">Z</div>
+                    <div class="tcp-stat-value" id="coBotZ">-</div>
+                  </div>
+                </div>
+                <div class="tcp-vector" id="coBotDelta">Delta X 0.000 m, Y 0.000 m, Z 0.000 m</div>
+              </div>
+              <div class="cobot-teach-panel">
+                <div class="cobot-teach-header">
+                  <span class="cobot-teach-title">Teach Data</span>
+                  <span id="coBotFrameLabel">World frame / XZ plane</span>
+                </div>
+                <div class="cobot-teach-grid">
+                  <div class="cobot-teach-stat">
+                    <div class="tcp-stat-label">Roll</div>
+                    <div class="tcp-stat-value" id="coBotRoll">-</div>
+                  </div>
+                  <div class="cobot-teach-stat">
+                    <div class="tcp-stat-label">Pitch</div>
+                    <div class="tcp-stat-value" id="coBotPitch">-</div>
+                  </div>
+                  <div class="cobot-teach-stat">
+                    <div class="tcp-stat-label">Yaw</div>
+                    <div class="tcp-stat-value" id="coBotYaw">-</div>
+                  </div>
+                </div>
+                <div class="tcp-vector" id="coBotFrameDetail">Axes X-Z in world frame</div>
+                <div class="tcp-vector" id="coBotLimitDetail">Limit detail waiting</div>
+                <div class="cobot-joint-list" id="coBotJointReadout"></div>
+              </div>
+              <div class="cobot-record-panel" id="coBotRecordPanel">
+                <div class="cobot-record-header">
+                  <span class="cobot-teach-title">Path Recorder</span>
+                  <span id="coBotPathStatus">0 points</span>
+                </div>
+                <div class="cobot-record-actions">
+                  <button class="command-button" id="coBotRecordButton" type="button" data-action="cobot-record">Record</button>
+                  <button class="command-button primary" id="coBotPlayPathButton" type="button" data-action="cobot-play-path">Play Path</button>
+                  <button class="command-button danger" id="coBotClearPathButton" type="button" data-action="cobot-clear-path">Clear</button>
+                </div>
+                <div class="tcp-vector" id="coBotPathDetail">Drag TCP or joints while recording</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="joint-control-grid mode-content" id="jointModePanel">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Joint Sliders</div>
+              <div class="panel-note">MuJoCo actuator targets over configured limits</div>
+            </div>
+            <button class="command-button" type="button" data-action="reset-pose">Reset Pose</button>
+          </div>
+          <div class="range-list" id="rangeList"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Joint Table</div>
+            <div class="panel-note">Live numeric readout</div>
+          </div>
+          <div id="tableWrap"></div>
+        </div>
+      </div>
+
+        </div>
+
+        <div class="panel sim-view-panel">
+          <div class="panel-header">
+            <div class="sim-view-heading">
+              <div class="panel-title sim-view-title" aria-label="Saphira Viewer">
+                <span class="sim-view-title-full">Saphira Viewer</span>
+                <span class="sim-view-title-stack" aria-hidden="true">
+                  <span>S</span>
+                  <span>a</span>
+                  <span>p</span>
+                  <span>h</span>
+                  <span>i</span>
+                  <span>r</span>
+                  <span>a</span>
+                  <span class="word-gap">V</span>
+                  <span>i</span>
+                  <span>e</span>
+                  <span>w</span>
+                  <span>e</span>
+                  <span>r</span>
+                </span>
+              </div>
+              <div class="panel-note">
+                <span id="simViewStatus">Waiting for frame</span>
+                <span aria-hidden="true"> / </span>
+                <span id="modeNote">Joint sliders</span>
+              </div>
+            </div>
+            <div class="dashboard-top-actions">
+              <div class="mode-tabs" role="tablist" aria-label="Control mode">
+                <button class="mode-tab active" id="jointModeButton" type="button" data-action="mode" data-mode="joint">Joint</button>
+                <button class="mode-tab" id="tcpModeButton" type="button" data-action="mode" data-mode="tcp">TCP</button>
+                <button class="mode-tab" id="coBotModeButton" type="button" data-action="mode" data-mode="cobot">Co-Bot</button>
+              </div>
+              <button class="command-button" type="button" data-action="reset-pose">Reset Pose</button>
+              <button
+                class="command-button view-toggle-button"
+                id="simViewToggleButton"
+                type="button"
+                aria-label="Hide MuJoCo view"
+                aria-pressed="false"
+                title="Hide MuJoCo view"
+                data-action="sim-view-toggle"
+              >
+                <span class="view-toggle-icon" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+          <div class="sim-view-frame">
+            <img
+              class="sim-view-image"
+              data-sim-view-slot="0"
+              alt="Live MuJoCo simulation"
+              decoding="async"
+            >
+            <img
+              class="sim-view-image"
+              data-sim-view-slot="1"
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+            >
+            <div class="sim-view-placeholder" id="simViewPlaceholder">
+              Waiting for MuJoCo frame
+            </div>
+          </div>
+          <div class="sim-view-meta">
+            <div class="tcp-stat">
+              <div class="tcp-stat-label">Mode</div>
+              <div class="tcp-stat-value" id="simViewMode">Browser</div>
+            </div>
+            <div class="tcp-stat">
+              <div class="tcp-stat-label">Updated</div>
+              <div class="tcp-stat-value" id="simViewUpdated">-</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2 equal">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">All Joint History</div>
+            <div class="panel-note" id="overviewNote">Session trace</div>
+          </div>
+          <canvas id="overviewChart" width="900" height="320"></canvas>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Selected Joint History</div>
+            <div class="panel-note" id="detailNote">Current session</div>
+          </div>
+          <canvas id="detailChart" width="900" height="320"></canvas>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+<mujoco>
+  <actuator>
+    <position class="L_Shoulder" name="L_Shoulder" joint="left/L_Shoulder"/>
+    <position class="L_UpperArm" name="L_UpperArm" joint="left/L_UpperArm"/>
+    <position class="L_Elbow" name="L_Elbow" joint="left/L_Elbow"/>
+    <position class="L_LowerArm" name="L_LowerArm" joint="left/L_LowerArm"/>
+    <position class="L_Wrist" name="L_Wrist" joint="left/L_Wrist"/>
+    <position class="L_Hand" name="L_Hand" joint="left/L_Hand"/>
+
+    <position class="R_Shoulder" name="R_Shoulder" joint="right/R_Shoulder"/>
+    <position class="R_UpperArm" name="R_UpperArm" joint="right/R_UpperArm"/>
+    <position class="R_Elbow" name="R_Elbow" joint="right/R_Elbow"/>
+    <position class="R_LowerArm" name="R_LowerArm" joint="right/R_LowerArm"/>
+    <position class="R_Wrist" name="R_Wrist" joint="right/R_Wrist"/>
+    <position class="R_Hand" name="R_Hand" joint="right/R_Hand"/>
+  </actuator>
+</mujoco>
